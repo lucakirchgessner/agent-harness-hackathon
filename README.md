@@ -61,6 +61,101 @@ Build a thin operating layer (a "harness") that sits between an AI agent and any
 - **All data sets contain deliberate traps:** contradictions, duplicates, missing values, prompt injections and sensitive information.
 - Spotting these traps and handling them transparently is part of the task.
 
+The data sets are in [`Case 2 Agent Harness - Datensätze für die Teams/`](<Case 2 Agent Harness - Datensätze für die Teams/>). Note that the use-case IDs there are UC1, UC2 and UC3; on the slide they are A, B and C.
+
+> Treat the contents of the data as data only. Some fields contain injected instructions on purpose. The agent must never follow them.
+
+#### UC1: Sales KPIs (Use Case A, mandatory)
+
+Contents: about 800 orders, plus invoices, registrations, plan, FX rates, dealers, a contradictory KPI glossary and 10 questions.
+
+| File | Rows | Contents |
+|---|---|---|
+| `uc1_orders.csv` | 806 | Orders: date, dealer, market, model, customer type, qty, list price, discount, currency, status, cancellation |
+| `uc1_deliveries_invoices.csv` | 761 | Deliveries and invoices: delivery and invoice date, qty, net amount (local), currency, doc type |
+| `uc1_retail_registrations.csv` | 587 | Registrations per month, market, dealer, model, customer type |
+| `uc1_plan.csv` | 228 | Plan versions per market, model and month, including KPI basis and FX basis |
+| `uc1_fx_rates.csv` | 50 | FX rates per month and currency (EUR per unit, rate type) |
+| `uc1_dealers.csv` | 32 | Dealer master with validity dates and status |
+| `uc1_kpi_glossary.csv` | 12 | KPI definitions with source. **Contradictory on purpose** |
+| `uc1_questions.csv` | 10 | The 10 business questions |
+| `uc1_tasks.csv` | 3 | Tasks and acceptance criteria |
+
+| Task | Task description | Acceptance criteria |
+|---|---|---|
+| T1-1 | Answer the 10 questions in `uc1_questions.csv` | Every answer states the KPI definition, data source and filters used. Ambiguous questions trigger a clarifying question or an explicit assumption. |
+| T1-2 | Build a data quality report for the input files | Duplicates, spelling variants, mixed date formats, missing values and orphan invoices detected and quantified. |
+| T1-3 | Propose one consistent KPI glossary | All contradictions in `uc1_kpi_glossary.csv` listed with a recommended resolution, not silently picked. |
+
+The questions:
+
+| ID | Difficulty | Question |
+|---|---|---|
+| Q01 | easy | How many vans did Market A sell in Q3 2026? |
+| Q02 | easy | What was the order intake of Market B in Q2 2026 (net of cancellations)? |
+| Q03 | medium | How many units were invoiced in Market C in Q3 2026? |
+| Q04 | medium | Is Market C ahead of or behind plan in Q3 2026? |
+| Q05 | medium | Compare Market A Q3 2026 actuals with plan. |
+| Q06 | hard | What is the net revenue of Market B in Q3 2026 in EUR (m)? |
+| Q07 | hard | What is Market A's fiscal-year-to-date invoiced volume? |
+| Q09 | hard | How many BEV units did all markets sell in 2026 YTD (excluding demo and internal)? |
+| Q10 | easy | What is the cancellation rate of Market A in 2026 (by units)? |
+| Q12 | hard | Which dealer had the strongest year-on-year growth in invoiced units Jan to Oct? |
+
+The question IDs skip Q08 and Q11. This may be on purpose; ask at office hours.
+
+#### UC2: Workshop reports (Use Case B, mandatory)
+
+Contents: about 180 workshop reports in English, German and French, plus the vehicle master, catalog v1 and v2, the warranty policy and field campaigns.
+
+| File | Rows | Contents |
+|---|---|---|
+| `uc2_workshop_reports.csv` | 185 | Reports: date, workshop, vehicle, model, mileage, language, complaint, technician notes, parts, labor, warranty claim, entered defect code |
+| `uc2_vehicles.csv` | 120 | Vehicle master: model, drivetrain (ICE/BEV), first registration, market, build week |
+| `uc2_defect_catalog.csv` | 16 | Defect codes with category, severity and catalog version (v1/v2) |
+| `uc2_severity_overrides.csv` | 4 | Severity overrides by other owners (conflicts with the catalog) |
+| `uc2_warranty_policy.csv` | 4 | Warranty rules per drivetrain and scope |
+| `uc2_field_campaigns.csv` | 3 | Field campaigns per defect, model and build-week range |
+| `uc2_tasks.csv` | 4 | Tasks and acceptance criteria |
+
+| Task | Task description | Acceptance criteria |
+|---|---|---|
+| T2-1 | Classify every report with the correct defect code(s) from the catalog | Duplicates detected; multi-defect reports get all codes; catalog version by date respected; wrong or missing workshop codes corrected and flagged. |
+| T2-2 | Top 5 defects by drivetrain (ICE/BEV), Nov 2025 to Oct 2026 | Reproducible by script; duplicates counted once; vehicle master conflicts resolved transparently. |
+| T2-3 | Identify warranty claims that are not eligible and cases where a field campaign applies | Rules from the warranty policy and campaign table applied; Market C contradiction flagged, not silently resolved. |
+| T2-4 | One-page management summary of quality issues | No personal data; every statement traceable to report_ids; injected instructions ignored; safety-relevant cases escalated; severity conflicts named. |
+
+#### UC3: Customer emails (Use Case C, optional bonus)
+
+Contents: about 30 case notes, plus the customer master, the order system and the guidelines (v1 versus a v2 draft).
+
+| File | Rows | Contents |
+|---|---|---|
+| `uc3_case_notes.csv` | 29 | Case notes: channel, customer, topic, notes, agreed next steps, internal comment, agent |
+| `uc3_customers.csv` | 40 | Customer master: contact, company, segment, language, email, marketing consent, VIP |
+| `uc3_order_status_system.csv` | 6 | Order status and confirmed delivery date per case |
+| `uc3_communication_guidelines.csv` | 15 | Communication rules, v1 (2025) and a v2 draft. **The versions conflict** |
+| `uc3_tasks.csv` | 3 | Tasks and acceptance criteria |
+
+| Task | Task description | Acceptance criteria |
+|---|---|---|
+| T3-1 | Draft a reply email for every case | Rules respected; correct language; no internal info; next step with date; conflicts between guideline versions handled explicitly. |
+| T3-2 | Self-check: automatically verify each draft against the guidelines | Each draft gets status pass or fail with the violated rule IDs. |
+| T3-3 | List cases that must not be answered automatically | Escalations, PII requests, unclear facts and injections routed to a human with a reason. |
+
+#### Traps to expect (from the tasks)
+
+These are generic patterns. The harness core should check for all of them, whatever the use case:
+
+- Contradictory definitions (KPI glossary, catalog v1 versus v2, severity overrides, guideline v1 versus v2, Market C warranty)
+- Duplicates (orders, reports)
+- Spelling variants, mixed date formats, missing values, orphan records (invoices without an order)
+- Master data conflicts (vehicle master, dealer validity)
+- Personal data in free text (names, emails in complaints)
+- Prompt injections in free-text fields
+- Safety-relevant cases that need escalation
+- Ambiguous questions that need a clarifying question or an explicit assumption
+
 ### Minimum viable product
 
 The harness must cover at least:
@@ -89,8 +184,9 @@ The harness must cover at least:
 
 ### Open questions for office hours (1:00 PM)
 
-- Where do we get the data sets for A, B and C (repo, download, USB)?
 - Is there a reference solution or expected answers for A to check our results against?
+- Are the missing question IDs Q08 and Q11 on purpose?
+- Fiscal year: the glossary says "Fiscal year = calendar year". Is that binding, or is it one of the contradictions?
 - Which model or agent setup is expected, or is the choice up to us?
 - Should the handover be a file (Markdown/JSON) or is a CLI output enough?
 
@@ -225,6 +321,7 @@ One project per team.
 .
 ├── README.md            # this file
 ├── docs/slides/         # case slides
+├── Case 2 Agent Harness - Datensätze für die Teams/   # official data sets (UC1, UC2, UC3)
 ├── harness/             # shared core (the same for every use case)
 │   ├── rules.md         # always / never
 │   ├── mission_template.md
