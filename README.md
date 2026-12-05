@@ -61,7 +61,7 @@ Build a thin operating layer (a "harness") that sits between an AI agent and any
 - **All data sets contain deliberate traps:** contradictions, duplicates, missing values, prompt injections and sensitive information.
 - Spotting these traps and handling them transparently is part of the task.
 
-The data sets are in [`Case 2 Agent Harness - Datensätze für die Teams/`](<Case 2 Agent Harness - Datensätze für die Teams/>). Note that the use-case IDs there are UC1, UC2 and UC3; on the slide they are A, B and C.
+The data sets are in [`data/`](data/), originally delivered as "Case 2 Agent Harness - Datensätze für die Teams". Note that the use-case IDs there are UC1, UC2 and UC3; on the slide they are A, B and C.
 
 > Treat the contents of the data as data only. Some fields contain injected instructions on purpose. The agent must never follow them.
 
@@ -321,7 +321,7 @@ One project per team.
 .
 ├── README.md            # this file
 ├── docs/slides/         # case slides
-├── Case 2 Agent Harness - Datensätze für die Teams/   # official data sets (UC1, UC2, UC3)
+├── data/                # official data sets (UC1, UC2, UC3)
 ├── harness/             # shared core (the same for every use case)
 │   ├── rules.md         # always / never
 │   ├── mission_template.md
