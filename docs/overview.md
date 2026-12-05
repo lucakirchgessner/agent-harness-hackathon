@@ -5,17 +5,7 @@ model) does the judging. The harness decides what the agent may touch and what c
 
 ## One picture
 
-```mermaid
-flowchart LR
-    human([Human]) <-->|"mission, questions, approval"| agent["OpenCode agent<br/>(any model)"]
-    agent -->|"every tool call"| guard{"Guardrails<br/>permissions + plugin"}
-    guard -->|"only harness.py"| harness["harness.py<br/>deterministic, no model"]
-    guard -.->|"refused"| blocked["data/ directly, shell,<br/>network, other files"]
-    harness --> config[("usecases/uc.yaml<br/>the only thing that<br/>changes per use case")]
-    harness --> data[("data/*.csv<br/>read only")]
-    harness --> knowledge[("knowledge/*.md<br/>decisions, learnings")]
-    harness --> run[("runs/RUN/<br/>mission, findings,<br/>evidence, handover")]
-```
+![Architecture of the harness](architecture.svg)
 
 Three layers, one job each:
 
