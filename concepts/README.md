@@ -13,6 +13,8 @@ One file per problem from the case slide. Each file is written so that an AI age
 
 New concepts start from [_template.md](_template.md).
 
+The overall architecture, file layout, module contract and implementation order are in [architecture.md](architecture.md).
+
 ## Principles that apply to every concept
 
 - **Use-case-agnostic:** no `if usecase == ...` in the code. Everything use-case-specific lives in `usecases/<id>/usecase.yaml`. Every module must work for UC1 and UC2.
