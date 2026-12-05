@@ -315,6 +315,12 @@ One project per team.
 
 ---
 
+## Concepts
+
+How the harness solves each of the five problems is collected in [concepts/](concepts/README.md), one file per problem, including the common finding format. These concepts are the input for the first prototype.
+
+---
+
 ## Repo structure (proposal)
 
 ```
@@ -322,6 +328,7 @@ One project per team.
 ├── README.md            # this file
 ├── docs/slides/         # case slides
 ├── data/                # official data sets (UC1, UC2, UC3)
+├── concepts/            # one concept per slide problem (1-5), input for the prototype
 ├── harness/             # shared core (the same for every use case)
 │   ├── rules.md         # always / never
 │   ├── mission_template.md
