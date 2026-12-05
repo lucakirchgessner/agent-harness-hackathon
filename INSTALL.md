@@ -88,7 +88,8 @@ Check:
 .venv/bin/python -c "import duckdb, yaml, streamlit; print('ok', duckdb.__version__, streamlit.__version__)"
 ```
 
-Expected: a line starting with `ok`.
+Expected: a line starting with `ok`. The versions depend on the Python version (tested: Python 3.10 with
+duckdb 1.5 and streamlit 1.65, Python 3.12 with duckdb 2.0 and streamlit 1.68).
 
 ## Step 4: verify the harness without a model
 

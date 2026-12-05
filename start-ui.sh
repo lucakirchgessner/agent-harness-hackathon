@@ -17,7 +17,7 @@ if ! .venv/bin/python -c "import duckdb, yaml, streamlit" >/dev/null 2>&1; then
 fi
 
 command -v opencode >/dev/null 2>&1 || echo "Note: OpenCode is not installed (npm install -g @opencode/cli). You can view runs, but not start new ones."
-[ -f .env ] || echo "Note: no .env yet. Enter the OpenRouter key in the UI under 'Einrichtung'."
+[ -f .env ] || echo "Note: no .env yet. Enter the OpenRouter key in the UI under 'Einstellungen'."
 
 echo "Agent Harness UI: http://localhost:$PORT   (stop with Ctrl+C)"
 [ -n "$HARNESS_UI_NO_BROWSER" ] || ( sleep 3; .venv/bin/python -m webbrowser "http://localhost:$PORT" >/dev/null 2>&1 ) &
