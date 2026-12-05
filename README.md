@@ -271,6 +271,23 @@ One project per team.
 - Payment details may be requested; you can cancel within a month.
 - For Case 2 this matters less (no frontend needed).
 
+## Harness starten
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+Trage einen gültigen OpenRouter-Key in `.env` ein. Starte die UI mit `streamlit run frontend/app.py`, gib eine Frage ein und lade CSV-Dateien hoch. Exakte Dubletten entfernt Python aus einer Analysekopie; optional kann die KI ähnlich formulierte Kandidaten vorschlagen, die erst nach deiner Bestätigung entfernt werden. Der Harness klärt Mehrdeutigkeiten, prüft Daten, führt die Analyse aus und erstellt einen Trust-Handover. Bestehende Use-Case-Konfigurationen lassen sich weiter per CLI starten: `python core/run.py usecases/uc1_sales "Wie hoch war der Netto-Umsatz von Markt B in Q3 2026 in EUR?"`. Offline-Probe: `python core/run.py usecases/uc1_sales "offline probe" --offline`.
+
+### Neuen Use Case in 3 Schritten anlegen
+
+1. Einen Ordner unter `usecases/` erstellen und `mission.yaml` mit `goal`, `task_type` (`compute`, `classify` oder `generate`), `scope`, `data_files`, `acceptance_criteria`, `open_questions` und `output_format` ausfüllen.
+2. `rules.yaml` für zusätzliche Regeln und `glossary.yaml` für Definitionen/Quellen ergänzen; CSV-Dateien und Join-Keys nur in der Mission konfigurieren.
+3. Mit `python core/run.py usecases/<ordner>` ausführen und `runs/<lauf>/handover.md`, `handover.json` sowie `log.jsonl` prüfen. Der Kern unter `core/` bleibt unverändert.
+
 **General**
 
 - Never place credentials in Git, slides or public chats
@@ -315,24 +332,23 @@ One project per team.
 
 ---
 
-## Repo structure (proposal)
+## Repo-Struktur
 
 ```
 .
-├── README.md            # this file
-├── docs/slides/         # case slides
-├── data/                # official data sets (UC1, UC2, UC3)
-├── harness/             # shared core (the same for every use case)
-│   ├── rules.md         # always / never
-│   ├── mission_template.md
-│   ├── checks/          # generic checks (PII, injection, duplicates, consistency)
-│   └── handover_template.md
-├── knowledge/           # definitions, decisions, learnings (persisted)
+├── core/                 # generische achtstufige Pipeline
+│   ├── pipeline.py       # run(usecase_dir, user_request)
+│   ├── checks.py         # generische Datenflags
+│   ├── compute.py        # sicherer pandas-Ausdruck-Executor
+│   └── rules.yaml        # globale Regeln
+├── frontend/app.py       # Streamlit-UI über dieselbe Pipeline
+├── knowledge/            # bestätigte Entscheidungen und Datenfallen
+├── runs/                 # ignorierte Logs und Handover pro Lauf
 ├── usecases/
-│   ├── a_sales_kpis/    # config + data + mission
-│   ├── b_workshop_reports/
-│   └── c_customer_emails/
-└── scripts/             # one or two scripts that run the harness
+│   ├── uc1_sales/        # Mission, task_type, Regeln, Glossar
+│   └── uc2_workshop/     # Mission, task_type, Regeln, Glossar
+├── data/                 # CSV-Datensätze
+└── docs/slides/          # Case-Unterlagen
 ```
 
 ---

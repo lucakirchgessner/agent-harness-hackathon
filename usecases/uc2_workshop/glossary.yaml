@@ -1,0 +1,9 @@
+sources:
+  defect_catalog: ../../data/UC2_service_reports/uc2_defect_catalog.csv
+  severity_overrides: ../../data/UC2_service_reports/uc2_severity_overrides.csv
+  warranty_policy: ../../data/UC2_service_reports/uc2_warranty_policy.csv
+  field_campaigns: ../../data/UC2_service_reports/uc2_field_campaigns.csv
+handling:
+  - Respect catalog version by report date.
+  - Name conflicts between catalog and severity overrides; do not silently choose.
+  - Treat warranty and campaign findings as evidence-based assessments, not approvals.

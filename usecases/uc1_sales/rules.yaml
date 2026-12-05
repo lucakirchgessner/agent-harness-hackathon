@@ -1,0 +1,6 @@
+always:
+  - Compare order intake, deliveries, invoices, and registrations as distinct KPI bases.
+  - Convert currency only with a documented month and FX rate type.
+never:
+  - Treat conflicting glossary entries as if they were one agreed definition.
+  - Assume an order, delivery, invoice, and registration are interchangeable.

@@ -1,0 +1,7 @@
+openai
+python-dotenv
+pandas
+pyyaml
+streamlit
+pyarrow==14.0.2
+numpy<2

@@ -1,0 +1,5 @@
+source_of_truth: ../../data/UC1_sales_kpis/uc1_kpi_glossary.csv
+handling:
+  - Read all definitions and provenance from the source file.
+  - List conflicts and recommend a resolution with rationale; do not silently select one.
+  - State the KPI basis, date basis, currency basis, and filters for each answer.

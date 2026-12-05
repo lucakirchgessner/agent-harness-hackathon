@@ -1,0 +1,49 @@
+goal: Answer the 10 sales KPI questions, report data quality issues, and propose a
+  consistent KPI glossary.
+task_type: compute
+auto_assume: false
+demo_questions:
+  Q06: Wie hoch war der Netto-Umsatz von Markt B in Q3 2026 in EUR?
+  Q01: Wie viele Vans hat Markt A in Q3 2026 verkauft?
+conflict_checks:
+  - type: definition_conflict
+    label: KPI definition
+    files:
+      - ../../data/UC1_sales_kpis/uc1_kpi_glossary.csv
+    key_columns: [term]
+    value_columns: [definition, source]
+    triggers: [umsatz, revenue, eur]
+    match_keys: [revenue]
+    question: "Für {key} stehen widersprüchliche Definitionen: {values}. Welche soll für diese Anfrage gelten?"
+scope:
+- Use the supplied UC1 CSV files only.
+- Answer each question with a KPI definition, source, and filters.
+- Do not silently resolve conflicting KPI definitions.
+data_files:
+- ../../data/UC1_sales_kpis/uc1_orders.csv
+- ../../data/UC1_sales_kpis/uc1_deliveries_invoices.csv
+- ../../data/UC1_sales_kpis/uc1_retail_registrations.csv
+- ../../data/UC1_sales_kpis/uc1_plan.csv
+- ../../data/UC1_sales_kpis/uc1_fx_rates.csv
+- ../../data/UC1_sales_kpis/uc1_dealers.csv
+- ../../data/UC1_sales_kpis/uc1_kpi_glossary.csv
+- ../../data/UC1_sales_kpis/uc1_questions.csv
+- ../../data/UC1_sales_kpis/uc1_tasks.csv
+acceptance_criteria:
+- Every answer states KPI definition, data source, and filters; ambiguity is clarified
+  or stated as an assumption.
+- Duplicates, spelling variants, mixed date formats, missing values, and orphan invoices
+  are detected and quantified.
+- KPI glossary contradictions are listed with a recommended resolution, not silently
+  picked.
+open_questions:
+- Fiscal year is described as calendar year in the glossary; confirm whether that
+  definition is binding.
+- Q08 and Q11 are absent from the question IDs; do not invent questions.
+output_format: Markdown report with concise answers, source evidence, assumptions,
+  data-quality findings, and glossary recommendations.
+joins:
+- source: ../../data/UC1_sales_kpis/uc1_deliveries_invoices.csv
+  source_key: order_id
+  target: ../../data/UC1_sales_kpis/uc1_orders.csv
+  target_key: order_id

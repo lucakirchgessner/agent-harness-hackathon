@@ -1,0 +1,17 @@
+# Copy this folder for a configured integration. The UI also supports ad-hoc CSV uploads.
+goal: "Describe the outcome this integration should produce."
+task_type: auto # Choose compute, classify, generate, or auto for request-based inference.
+auto_assume: false # Keep false unless explicit, reviewable assumptions are acceptable.
+deduplicate_exact: true # Exact duplicate rows are removed from the analysis copy with Python.
+semantic_dedupe: false # Optional AI suggestions; rows are removed only after user confirmation.
+scope:
+  - "List the allowed data sources and boundaries."
+data_files:
+  - "../../data/path/to/file.csv"
+acceptance_criteria:
+  - "State the result with a cited source and row IDs."
+  - "Disclose assumptions and unresolved questions."
+open_questions: []
+output_format: "Concise result with evidence, data flags, and verification status."
+joins: []
+conflict_checks: []
