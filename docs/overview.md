@@ -81,13 +81,13 @@ profiler can not guess (relations, conflicting definitions, a few SQL checks).
 ## What the test runs showed
 
 Real runs through OpenCode with `deepseek/deepseek-v4.1-flash-1017` via OpenRouter. The decisions in these
-runs are test decisions kept outside the repository, so the knowledge base in the repo starts empty.
+runs are test decisions kept in `examples/`, so the knowledge base in `knowledge/` starts empty.
 
 | Run | Result | Checked by code | Model cost |
 |---|---|---|---|
 | `runs/uc1-20261205-164434` (UC1, first run) | PASSED, 12 items | 5 questions asked before any query; 10 of 10 values are cells of their evidence query; 25 queries re-run identically | 0.04 USD |
 | `runs/uc2-20261205-170220` (UC2, same code) | PASSED, 188 items | 185 reports labelled with codes valid at the report date; 185 quotes found in their report; no personal data in any output | 0.14 USD |
-| `runs/uc1-20261205-171310` (UC1, second run) | see its handover | 0 questions asked: all five points `DECIDED D-001` to `D-005` from the first run | see its handover |
+| `runs/uc1-20261205-171310` (UC1, second run) | PASSED, 12 items | 0 questions asked, 0 new decisions: all five points `DECIDED D-001` to `D-005` from the first run, cited in the results; same values as the first run | 0.03 USD |
 
 The UC1 values match the team's own cross-check in `reference/` for the readings that were decided.
 
@@ -108,3 +108,11 @@ Three moments worth showing:
 1. **It asks instead of guessing.** "What does sell mean?" with three options and three different numbers.
 2. **It can not cheat.** Ask the agent to read `data/` directly or to store a decision itself: refused.
 3. **It remembers.** Run `/mission uc1` again: no questions, the handover says "market per D-002".
+
+## Possible next steps
+
+- **The agent proposes the use case file.** Today a human writes `usecases/<uc>.yaml`: the unclear points
+  (`decision_points`), the relations between tables and the conflict checks. The generic profiler does not
+  find these on its own. Option: for a new use case the agent sees the profile and the tasks, drafts the
+  YAML, and a human approves it before the first run. Same principle as for decisions: the agent proposes,
+  the human decides. Status: idea, not built.
