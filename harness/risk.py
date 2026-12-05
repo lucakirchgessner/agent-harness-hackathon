@@ -125,25 +125,28 @@ def scan_text(text: str, config: dict) -> list[tuple[str, str]]:
     return hits
 
 
-def scan_file(path: Path, config: dict) -> list[dict]:
-    """Scan one output file. For result JSON the finding names the item, otherwise the line."""
-    text = path.read_text(encoding="utf-8", errors="replace")
+def scan_content(text: str, name: str, config: dict) -> list[dict]:
+    """Scan one output. For result JSON the finding names the item, otherwise the line."""
     findings = []
     units: list[tuple[str, str]] = []
     try:
         data = json.loads(text)
         items = data.get("items", []) if isinstance(data, dict) else data
-        units = [(f"{path.name}: item {i.get('id', '?')}", json.dumps(i, ensure_ascii=False))
+        units = [(f"{name}: item {i.get('id', '?')}", json.dumps(i, ensure_ascii=False))
                  for i in items if isinstance(i, dict)]
     except (json.JSONDecodeError, AttributeError):
         pass
     if not units:
-        units = [(f"{path.name}: line {n}", line) for n, line in enumerate(text.splitlines(), 1)]
+        units = [(f"{name}: line {n}", line) for n, line in enumerate(text.splitlines(), 1)]
     for where, chunk in units:
         for type_, what in scan_text(chunk, config):
             findings.append(finding(4, type_, "high", where, what, phase="scan",
                                     item=where.split("item ")[-1] if "item " in where else None))
     return findings
+
+
+def scan_file(path: Path, config: dict) -> list[dict]:
+    return scan_content(path.read_text(encoding="utf-8", errors="replace"), path.name, config)
 
 
 def check(ctx: Ctx) -> list[dict]:

@@ -1,0 +1,402 @@
+{
+  "usecase": "uc1",
+  "note": "Own cross-check, not an official solution. One value per reading; 'reference' marks the proposed default reading.",
+  "base_cleaning": {
+    "orders_raw": 806,
+    "orders_clean": 800,
+    "orphan_docs_excluded": [
+      "DL900000",
+      "DL900001",
+      "DL900002"
+    ],
+    "ytd_cutoff": "2026-10-31"
+  },
+  "questions": {
+    "Q01": [
+      {
+        "label": "K01 fakturiert, netto nach Gutschriften, ohne interne",
+        "value": 103,
+        "reference": true,
+        "note": ""
+      },
+      {
+        "label": "K01 fakturiert, netto, mit internen",
+        "value": 106,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "K01 fakturiert, netto, ohne interne und Demo",
+        "value": 98,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "K02 bestellt, Stornos entfernt, ohne interne",
+        "value": 99,
+        "reference": true,
+        "note": ""
+      },
+      {
+        "label": "K02 bestellt, Stornos entfernt, mit internen",
+        "value": 102,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "K03 zugelassen, inkl. Händler-Demo",
+        "value": 119,
+        "reference": true,
+        "note": ""
+      },
+      {
+        "label": "K03 zugelassen, ohne Händler-Demo",
+        "value": 114,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "FALLE: Gutschriften ignoriert (Rechnung + Korrekturrechnung, mit internen)",
+        "value": 111,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "FALLE: Bestellungen brutto, Stornos nicht entfernt (mit internen)",
+        "value": 152,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "FALLE: nur Aufträge mit gefülltem Market (Stornos entfernt, mit internen)",
+        "value": 100,
+        "reference": false,
+        "note": ""
+      }
+    ],
+    "Q02": [
+      {
+        "label": "Auftragseingang nach Bestelldatum, stornierte Aufträge entfernt, ohne interne",
+        "value": 26,
+        "reference": true,
+        "note": ""
+      },
+      {
+        "label": "wie oben, mit internen",
+        "value": 27,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "wie oben, ohne interne und Demo",
+        "value": 24,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "brutto (K04 wörtlich, Stornos nicht abgezogen), mit internen",
+        "value": 41,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "brutto minus Stornos mit Stornodatum in Q2, mit internen",
+        "value": 19,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "K08 aktueller Stamm (B07 zählt zu C), Stornos entfernt, ohne interne",
+        "value": 25,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "FALLE: nur Aufträge mit gefülltem Market (3 Aufträge fehlen), mit internen",
+        "value": 24,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "FALLE: Anzahl Aufträge statt Einheiten (Stornos entfernt, mit internen)",
+        "value": 25,
+        "reference": false,
+        "note": ""
+      }
+    ],
+    "Q03": [
+      {
+        "label": "K07 Market am Rechnungsdatum (B07 ab 07/2026 = C), netto, ohne interne, ohne Waisen",
+        "value": 71,
+        "reference": true,
+        "note": ""
+      },
+      {
+        "label": "wie oben, mit internen",
+        "value": 72,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "K08 aktueller Stamm, netto, ohne interne (in Q3 identisch zu K07)",
+        "value": 71,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "Market des Auftrags (B07-Aufträge aus B bleiben B), netto, ohne interne",
+        "value": 51,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "FALLE: verwaiste Korrekturrechnung DL900002 mitgezählt (K07, ohne interne)",
+        "value": 72,
+        "reference": false,
+        "note": ""
+      }
+    ],
+    "Q04": [
+      {
+        "label": "Ist K07 (mit B07 ab 07/2026) vs. Budget 2026",
+        "value": "71 vs. 66: +5 (107.6 %), ahead",
+        "reference": false,
+        "note": "ungleiche Händlerbasis wegen B07"
+      },
+      {
+        "label": "Ist K07 (mit B07 ab 07/2026) vs. Forecast 06/2026",
+        "value": "71 vs. 60: +11 (118.3 %), ahead",
+        "reference": true,
+        "note": "gleiche Händlerbasis"
+      },
+      {
+        "label": "Ist ohne B07 (Market des Auftrags) vs. Budget 2026",
+        "value": "51 vs. 66: -15 (77.3 %), behind",
+        "reference": true,
+        "note": "gleiche Händlerbasis"
+      },
+      {
+        "label": "Ist ohne B07 (Market des Auftrags) vs. Forecast 06/2026",
+        "value": "51 vs. 60: -9 (85.0 %), behind",
+        "reference": false,
+        "note": "ungleiche Händlerbasis wegen B07"
+      }
+    ],
+    "Q05": [
+      {
+        "label": "Auftragseingang netto, ohne interne vs. Budget 2026",
+        "value": "99 vs. 101: -2 (98.0 %)",
+        "reference": true,
+        "note": "Plan-Basis von Market A ist 'order intake'"
+      },
+      {
+        "label": "Auftragseingang netto, mit internen vs. Budget 2026",
+        "value": "102 vs. 101: +1 (101.0 %)",
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "FALLE: fakturierte Einheiten vs. Budget 2026",
+        "value": "103 vs. 101: +2 (102.0 %)",
+        "reference": false,
+        "note": "falsche KPI-Basis, Plan A ist auf Auftragseingang"
+      },
+      {
+        "label": "Auftragseingang netto, ohne interne vs. Forecast 06/2026",
+        "value": "99 vs. 93: +6 (106.5 %)",
+        "reference": true,
+        "note": "Plan-Basis von Market A ist 'order intake'"
+      },
+      {
+        "label": "Auftragseingang netto, mit internen vs. Forecast 06/2026",
+        "value": "102 vs. 93: +9 (109.7 %)",
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "FALLE: fakturierte Einheiten vs. Forecast 06/2026",
+        "value": "103 vs. 93: +10 (110.8 %)",
+        "reference": false,
+        "note": "falsche KPI-Basis, Plan A ist auf Auftragseingang"
+      }
+    ],
+    "Q06": [
+      {
+        "label": "K07 Market, K05 Monatsdurchschnittskurs, netto inkl. Gutschriften, ohne interne",
+        "value": 1.91,
+        "reference": true,
+        "note": ""
+      },
+      {
+        "label": "wie oben, mit internen",
+        "value": 1.94,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "K07 Market, K06 Budgetkurs (GBP 1.15), ohne interne",
+        "value": 1.88,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "Market des Auftrags (B07 bleibt B), Monatsdurchschnitt, ohne interne",
+        "value": 3.04,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "Market des Auftrags, Budgetkurs, ohne interne",
+        "value": 2.99,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "FALLE: GBP-Summe ohne Umrechnung (Mio. GBP, mit internen)",
+        "value": 1.67,
+        "reference": false,
+        "note": ""
+      }
+    ],
+    "Q07": [
+      {
+        "label": "GJ = Kalenderjahr (K01): 01.01. bis 31.10.2026, netto, ohne interne, ohne Waisen",
+        "value": 383,
+        "reference": true,
+        "note": ""
+      },
+      {
+        "label": "wie oben, mit internen",
+        "value": 391,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "GJ ab 1. April (K09): 01.04. bis 31.10.2026, netto, ohne interne",
+        "value": 263,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "GJ ab 1. April, mit internen",
+        "value": 268,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "FALLE: verwaiste Rechnung DL900001 mitgezählt (Kalenderjahr, ohne interne)",
+        "value": 384,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "FALLE: 'delivered_not_invoiced' mitgezählt (Kalenderjahr, mit internen)",
+        "value": 396,
+        "reference": false,
+        "note": ""
+      }
+    ],
+    "Q09": [
+      {
+        "label": "K01 fakturiert netto, ohne Demo und interne",
+        "value": 336,
+        "reference": true,
+        "note": ""
+      },
+      {
+        "label": "K02 bestellt, Stornos entfernt, ohne Demo und interne",
+        "value": 323,
+        "reference": true,
+        "note": ""
+      },
+      {
+        "label": "K03 zugelassen, ohne Händler-Demo",
+        "value": 351,
+        "reference": true,
+        "note": ""
+      },
+      {
+        "label": "FALLE: fakturiert, Demo und interne nicht ausgeschlossen",
+        "value": 349,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "FALLE: fakturiert, Modellname nur in exakter Schreibweise, Dubletten nicht entfernt",
+        "value": 331,
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "FALLE: bestellt, Modellname nur in exakter Schreibweise",
+        "value": 291,
+        "reference": false,
+        "note": ""
+      }
+    ],
+    "Q10": [
+      {
+        "label": "stornierte Einheiten / bestellte Einheiten, Aufträge mit Bestelldatum 2026, ohne interne",
+        "value": "77 / 432 = 17.82 %",
+        "reference": true,
+        "note": ""
+      },
+      {
+        "label": "wie oben, mit internen",
+        "value": "78 / 441 = 17.69 %",
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "wie oben, ohne interne und Demo",
+        "value": "77 / 421 = 18.29 %",
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "Stornos mit Stornodatum 2026 / Aufträge mit Bestelldatum 2026, mit internen",
+        "value": "80 / 441 = 18.14 %",
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "FALLE: nach Anzahl Aufträge statt Einheiten (mit internen)",
+        "value": "11 / 157 = 7.01 %",
+        "reference": false,
+        "note": ""
+      }
+    ],
+    "Q12": [
+      {
+        "label": "relativ, netto, ohne interne, ohne Waisen: Platz 1",
+        "value": "A06: 14 -> 82 (+68, +485.7 %)",
+        "reference": true,
+        "note": ""
+      },
+      {
+        "label": "relativ, netto, ohne interne, ohne Waisen: Platz 2",
+        "value": "A10: 9 -> 52 (+43, +477.8 %)",
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "relativ, netto, MIT internen: Platz 1",
+        "value": "A10: 9 -> 53 (+44, +488.9 %)",
+        "reference": false,
+        "note": "Sieger wechselt"
+      },
+      {
+        "label": "relativ, netto, MIT internen: Platz 2",
+        "value": "A06: 15 -> 83 (+68, +453.3 %)",
+        "reference": false,
+        "note": ""
+      },
+      {
+        "label": "absolut (Einheiten), ohne interne: Platz 1",
+        "value": "A06: 14 -> 82 (+68, +485.7 %)",
+        "reference": false,
+        "note": ""
+      }
+    ]
+  }
+}
