@@ -34,7 +34,7 @@ The three example runs in `runs/` can be viewed right away. To start new runs yo
 npm install -g @opencode/cli        # OpenCode V2, the agent runtime
 ```
 
-and an OpenRouter key, entered once in the UI under "Einrichtung" (stored in `.env`, never committed).
+and an OpenRouter key, entered once in the UI under "Einstellungen" (stored in `.env`, never committed).
 
 The UI works like a coding-agent chat and is built for one thing: you can follow what the tool does, did and is doing.
 
@@ -63,6 +63,20 @@ Without the UI the same run works in the OpenCode chat: `./start.sh`, then `/mis
 | `frontend/app.py` | the Streamlit UI: reads the run files, writes only through `harness.py` |
 | `knowledge/` | decisions and learnings, versioned with Git |
 | `runs/<run>/` | one folder per run: mission, findings, evidence, results, handover |
+
+### External sources, models, data and assets
+
+| What | Name | Used for |
+|---|---|---|
+| Data | Synthetic data sets of Case 2 ("Agents need a harness"), provided by the organisers and the case partner Mercedes-Benz Vans. Fully fictional. In `data/`, unchanged. | the two use cases |
+| Case material | Guidebook text and case slides of the START Stuttgart x Capgemini AI Hackathon, in this README and `docs/slides/` | task description |
+| Model | `deepseek/deepseek-v4.1-flash-1017` via OpenRouter (key provided by the organisers) | the agent in all runs in `runs/`; set in `opencode.jsonc`, any other model works |
+| Agent runtime | OpenCode 2.4.5 (`@opencode/cli`, open source) | agent loop, tools, permissions, plugin API |
+| Libraries | DuckDB (MIT), PyYAML (MIT), Streamlit (Apache 2.0) | queries over the CSV files, configuration, UI |
+| AI coding tools | Claude Code (Anthropic) | most of the code, tests and documentation were written with it, directed and reviewed by the team |
+| Own work | concepts in `concepts/`, defaults in `defaults/`, cross-check in `reference/`, architecture graphic in `docs/` | made by the team during the event |
+
+No other external assets are used: no images, fonts, icon sets or code from other projects. The harness itself calls no model.
 
 > Source: [Notion Guidebook](https://start-stuttgart.notion.site/AI-Hackathon-Capgemini-START-Stuttgart-Guidebook-429c59784739816fab51ea2029a29100) plus the case slides in [docs/slides/](docs/slides/). Everything below was copied from the guidebook on the morning of the event. Check Discord for last-minute changes.
 
