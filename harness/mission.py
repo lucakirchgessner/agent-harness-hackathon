@@ -8,6 +8,7 @@ deliverable, and every unclear point with its status:
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import re
 from pathlib import Path
@@ -15,13 +16,82 @@ from pathlib import Path
 import yaml
 
 from . import knowledge
-from .core import (ROOT, Ctx, HarnessError, data_tables, finding, load_findings, now, read_json,
-                   save_findings, write_json)
+from .core import (ROOT, Ctx, HarnessError, config_for_data, data_tables, finding, load_config, load_findings, now,
+                   read_json, save_findings, write_json)
+from .risk import mask_pii
 
 TEMPLATE = Path(__file__).parent / "templates" / "mission.md"
 REQUIRED_SECTIONS = ["Goal", "Scope", "Out of scope", "Inputs", "Acceptance criteria", "Deliverables"]
 RUN_FILES = re.compile(r"^(mission\.(md|json)|findings\.json|evidence\.jsonl|trace\.jsonl|result.*\.json|"
-                       r"handover\.(md|json)|cost\.json|agent\.(log|pid))$")
+                       r"handover\.(md|json)|cost\.json|agent\.(log|pid)|usecase\.yaml)$")
+
+
+REQUEST_TASK = "REQ-1"
+REQUEST_ACCEPTANCE = ("Every answer states the definition, data source and filters used and cites the evidence query. "
+                      "Every number is a cell of that query. Unclear points are asked or declared as assumptions.")
+REQUEST_DELIVERABLE = ("One result item per question in the request (ids A1, A2, ...), each with question, answer, "
+                       "value, definition, source, filters and evidence")
+
+
+# ---------------------------------------------------------------- which config a new run uses
+
+def _relevant(point: dict, prompt: str) -> bool:
+    """Does a decision point matter for a free request?
+    `match` decides if present. A point bound to items of the standard task list (`affects`) is kept
+    when its term occurs in the request. A point with neither is a general handling rule and stays."""
+    if point.get("match"):
+        return bool(re.search(point["match"], prompt, re.IGNORECASE))
+    if point.get("affects"):
+        words = re.findall(r"\w+", str(point.get("term") or ""))
+        if not words:
+            return True
+        pattern = r"\W+".join(r"\b" + re.escape(re.sub(r"(ing|es|s)$", "", w) if len(w) > 4 else w) + r"\w*" for w in words)
+        return bool(re.search(pattern, prompt, re.IGNORECASE))
+    return True
+
+
+def request_config(config: dict, prompt: str) -> dict:
+    """The effective config for a request in the user's own words: one task (REQ-1) with free
+    result items, and only the decision points that matter for this request."""
+    cfg = copy.deepcopy(config)
+    cfg.pop("tasks_table", None)
+    cfg.pop("not_verified", None)                # notes about the standard tasks do not apply
+    cfg["request"] = cfg["goal"] = prompt
+    cfg["scope"] = ["The request, answered from the tables listed under Inputs"]
+    cfg["tasks"] = {REQUEST_TASK: {"task": prompt, "acceptance": REQUEST_ACCEPTANCE, "deliverable": REQUEST_DELIVERABLE,
+                                   "required_fields": ["answer", "evidence"], "verify_value": True, "free_items": True}}
+    kept, irrelevant = [], []
+    for point in cfg.get("decision_points") or []:
+        if _relevant(point, prompt):
+            kept.append({k: v for k, v in point.items() if k not in ("match", "affects")})
+        else:
+            irrelevant.append(point["key"])
+    cfg["decision_points"], cfg["irrelevant_keys"] = kept, irrelevant
+    return cfg
+
+
+def effective_config(usecase: str | None, data: str | None, prompt: str | None) -> tuple[dict, bool]:
+    """Returns (config, snapshot). snapshot=True means the run stores its config in usecase.yaml."""
+    prompt = " ".join((prompt or "").split())
+    if prompt:
+        prompt = mask_pii(prompt)[0]             # the request goes into the mission the model reads
+    if usecase:
+        config = load_config(usecase)
+        if data:                                 # a configured use case pointed at another copy of its data
+            config["data_dir"] = config_for_data(data)["data_dir"]
+    elif data:
+        config = config_for_data(data)
+    elif prompt:
+        raise HarnessError("--prompt needs data: add --data <folder with CSV files> or a use case, "
+                           "e.g. python3 harness.py mission draft --data data/UC1_sales_kpis --prompt \"...\"")
+    else:
+        raise HarnessError("Usage: python3 harness.py mission draft <usecase> | --data <folder> --prompt \"<request>\"")
+    if prompt:
+        config = request_config(config, prompt)
+    elif config.get("generic"):
+        raise HarnessError("This folder has no use case configuration, so the harness does not know the tasks. "
+                           "Say what you want: add --prompt \"<request>\".")
+    return config, bool(data or prompt)
 
 
 # ---------------------------------------------------------------- questions (unclear points)
@@ -44,9 +114,10 @@ def build_questions(ctx: Ctx, findings: list[dict]) -> list[dict]:
         questions[p["key"]] = {"key": p["key"], "question": p["question"], "options": p.get("options", []),
                                "affects": _affects(ctx, p), "blocking": p.get("blocking", True),
                                "default": p.get("default")}
+    irrelevant = set(ctx.config.get("irrelevant_keys") or [])      # not touched by this request
     for f in findings:
         key = f.get("knowledge_key")
-        if not key or f["type"] in ("known_decision", "proposal_unconfirmed"):
+        if not key or key in irrelevant or f["type"] in ("known_decision", "proposal_unconfirmed"):
             continue
         if key in questions:
             questions[key].setdefault("findings", []).append(f["id"])
@@ -129,18 +200,26 @@ def _sections(ctx: Ctx, tasks: list[dict], questions: list[dict]) -> dict:
 
 
 def _tasks(ctx: Ctx) -> list[dict]:
-    """Tasks and acceptance criteria come from the data set's own task table."""
+    """Tasks and acceptance criteria: from the data set's own task table, or inline in the
+    config (a request in the user's words)."""
     cfg_tasks = ctx.config.get("tasks") or {}
-    rows = ctx.query(f"SELECT task_id, task, acceptance_criteria FROM {ctx.config['tasks_table']} ORDER BY 1")
+    table = {}
+    if ctx.config.get("tasks_table"):
+        rows = ctx.query(f"SELECT task_id, task, acceptance_criteria FROM {ctx.config['tasks_table']} ORDER BY 1")
+        table = {r["task_id"]: r for r in rows}
+    order = [t for t in table if t in cfg_tasks] + [t for t in cfg_tasks if t not in table]
     tasks = []
-    for r in rows:
-        if r["task_id"] not in cfg_tasks:
+    for task_id in order:
+        tcfg, row = cfg_tasks[task_id] or {}, table.get(task_id, {})
+        text = tcfg.get("task") or row.get("task")
+        if not text:
             continue
-        tcfg = cfg_tasks[r["task_id"]] or {}
-        n = len(ctx.items(r["task_id"]))
-        tasks.append({"id": r["task_id"], "task": r["task"], "acceptance": r["acceptance_criteria"],
-                      "deliverable": tcfg.get("deliverable", "one result item") + f" ({n} item(s) in result.json)",
-                      "items": n})
+        free = bool(tcfg.get("free_items"))
+        n = 1 if free else len(ctx.items(task_id))
+        suffix = " (in result.json)" if free else f" ({n} item(s) in result.json)"
+        tasks.append({"id": task_id, "task": text, "acceptance": tcfg.get("acceptance") or row.get("acceptance_criteria", ""),
+                      "deliverable": tcfg.get("deliverable", "one result item") + suffix, "items": n,
+                      **({"free_items": True} if free else {})})
     return tasks
 
 
@@ -187,6 +266,7 @@ def draft(ctx: Ctx, findings: list[dict]) -> list[dict]:
     (ctx.run_dir / "mission.md").write_text(text, encoding="utf-8")
     write_json(ctx.run_dir / "mission.json", {
         "usecase": ctx.usecase, "run": ctx.run_dir.name, "title": s["title"], "goal": s["goal"],
+        "request": ctx.config.get("request"), "data_dir": ctx.config.get("data_dir"),
         "status": "draft", "confirmed_by": None, "confirmed_at": None, "hash": None, "created_at": now(),
         "tasks": tasks, "questions": questions})
     refresh_finding_status(ctx.run_dir, questions)

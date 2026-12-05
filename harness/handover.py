@@ -74,7 +74,7 @@ def build(ctx: Ctx) -> dict:
             if not any(a == known["id"] for known in assumptions):
                 assumptions.append({"id": f"A-{iid}-{n}", "key": None, "text": _clean(str(a)), "affects": [iid], "changeable": True})
         results.append(_clean({
-            "id": iid, "task": task, "question": texts.get(task, {}).get(iid, ""),
+            "id": iid, "task": task, "question": texts.get(task, {}).get(iid, "") or str(item.get("question") or ""),
             "answer": "[withheld: failed the output scan]" if iid in scan_blocked else item.get("answer", ""),
             "value": item.get("value"), "labels": as_list(item.get("labels")), "flags": as_list(item.get("flags")),
             "status": status,
@@ -90,7 +90,8 @@ def build(ctx: Ctx) -> dict:
         mine = [r for r in results if r["task"] == t["id"]]
         failed = [f for f in high if f.get("task") == t["id"] or f.get("item") in {r["id"] for r in mine}]
         status = "not produced" if not mine else "failed check" if failed else "produced, checked"
-        criteria.append({**t, "status": status, "produced": len(mine), "problems": len(failed)})
+        expected = len(mine) if t.get("free_items") and mine else t["items"]      # a request has no fixed item count
+        criteria.append({**t, "items": expected, "status": status, "produced": len(mine), "problems": len(failed)})
 
     run_level = [f for f in high if f.get("run_level")]
     if run_level or any(c["status"] == "not produced" for c in criteria) or not mission.get("tasks"):
@@ -158,6 +159,7 @@ def build(ctx: Ctx) -> dict:
     summary = {s: sum(1 for r in results if r["status"] == s) for s in ("verified", "assumption", "problem")}
     return {
         "run": ctx.run_dir.name, "usecase": ctx.usecase, "title": mission.get("title", ctx.usecase),
+        "request": _clean(mission.get("request")), "data_dir": mission.get("data_dir") or ctx.config.get("data_dir"),
         "generated_at": now(), "status": status, "summary": {**summary, "items": len(results)},
         "mission": {k: mission.get(k) for k in ("goal", "status", "confirmed_by", "confirmed_at", "hash")} | {"hash_valid": mission_ok},
         "criteria": criteria,
@@ -210,7 +212,7 @@ def render(h: dict) -> str:
                    "FAILED": "Do not use these results. See open points."}[h["status"]]
     status_line += f" {s['items']} result item(s): {s['verified']} verified, {s['assumption']} verified under a declared assumption, {s['problem']} with a problem."
     m = h["mission"]
-    mission = (f"{m['goal']}\n\n- Mission status: {m['status']}, confirmed by {m['confirmed_by'] or 'nobody'}"
+    mission = (f"{m['goal']}\n\n- Data: `{h.get('data_dir')}`\n- Mission status: {m['status']}, confirmed by {m['confirmed_by'] or 'nobody'}"
                f" at {m['confirmed_at'] or '-'}\n- Mission hash valid: {'yes' if m['hash_valid'] else 'NO'}"
                f"\n- Full mission: `runs/{h['run']}/mission.md`")
     criteria = _table(["ID", "Task", "Accepted when", "Deliverable", "Status"],

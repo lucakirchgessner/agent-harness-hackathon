@@ -223,5 +223,79 @@ class Problem5AndHandover(Harness):
         self.assertNotIn("sk-or-test-123", p.stdout + p.stderr)
 
 
+class RequestAndDataFolder(Harness):
+    """A request in the user's own words (--prompt) on any folder with CSV files (--data)."""
+
+    def mission(self) -> dict:
+        return json.loads((self.run_dir() / "mission.json").read_text())
+
+    def test_request_on_a_configured_folder_asks_only_what_it_touches(self):
+        code, out = self.h("mission", "draft", "--data", "data/UC1_sales_kpis",
+                           "--prompt", "How many vans did Market A sell in Q3 2026?")
+        self.assertEqual(code, 0, out)
+        m = self.mission()
+        self.assertEqual([t["id"] for t in m["tasks"]], ["REQ-1"])
+        self.assertEqual(m["request"], "How many vans did Market A sell in Q3 2026?")
+        self.assertEqual(m["data_dir"], "data/UC1_sales_kpis")
+        self.assertTrue((self.run_dir() / "usecase.yaml").is_file())
+        keys = {q["key"] for q in m["questions"]}
+        open_keys = [q["key"] for q in m["questions"] if q["status"] == "open"]
+        self.assertIn("uc1.sales_units.definition", open_keys)
+        for key in ("uc1.fiscal_year.definition", "uc1.plan.version", "uc1.revenue.definition"):
+            self.assertNotIn(key, keys, "not touched by this request, so not asked")
+
+        self.decide(*open_keys)
+        self.assertEqual(self.h("mission", "confirm", "--by", "Tester")[0], 0)
+        self.assertEqual(self.h("sql", "SELECT 103 AS units, 5 AS demo")[0], 0)          # E-001
+        refs = [q["decision"] for q in self.mission()["questions"] if q["status"] == "decided"]
+        base = {"task": "REQ-1", "evidence": ["E-001"], "knowledge_refs": refs}
+        self.write_result([{**base, "id": "A1", "question": "How many vans?", "answer": "103 units", "value": 103},
+                           {**base, "id": "A2", "question": "Of which demo?", "answer": "5 demo vehicles", "value": 5}])
+        types = {t for t, _ in self.check_types()}
+        self.assertFalse(types & {"unknown_item", "missing_item", "value_not_in_evidence", "missing_field"}, types)
+        code, out = self.h("handover")
+        handover = json.loads((self.run_dir() / "handover.json").read_text())
+        self.assertEqual(handover["request"], "How many vans did Market A sell in Q3 2026?")
+        self.assertEqual([r["question"] for r in handover["results"]], ["How many vans?", "Of which demo?"])
+        self.assertEqual((handover["criteria"][0]["produced"], handover["criteria"][0]["items"]), (2, 2))
+
+    def test_request_without_a_result_is_not_accepted(self):
+        self.h("mission", "draft", "uc1", "--prompt", "What is the net revenue of Market B in Q3 2026?")
+        self.assertIn(("missing_item", None), self.check_types())
+
+    def test_generic_folder_without_any_configuration(self):
+        folder = Path(self.tmp.name) / "Shop Data"
+        folder.mkdir()
+        (folder / "orders.csv").write_text("order_id,customer,amount,order_date\n1,Anna,10.5,2026-01-03\n"
+                                           "2,Ben,20,2026-01-04\n2,Ben,20,2026-01-04\n3,,5,04.01.2026\n")
+        (folder / "customers.csv").write_text("customer,city\nAnna,Berlin\nBen,Ulm\n")
+        code, out = self.h("mission", "draft", "--data", str(folder), "--prompt", "How many rows?")
+        self.assertEqual(code, 0, out)
+        for trap in ("duplicate", "missing_value", "date_format"):      # found without any configuration
+            self.assertIn(trap, out)
+        m = self.mission()
+        self.assertEqual(m["usecase"], "shop_data")
+        self.assertFalse([q for q in m["questions"] if q["status"] == "open"])
+        self.assertEqual(self.h("mission", "confirm", "--by", "Tester")[0], 0)
+        code, out = self.h("sql", "SELECT COUNT(*) AS n FROM orders")
+        self.assertEqual(code, 0, out)
+        self.write_result([{"id": "A1", "task": "REQ-1", "question": "How many rows?", "answer": "4 rows", "value": 4, "evidence": ["E-001"]}])
+        code, out = self.h("handover")
+        self.assertIn("PASSED", out)
+        self.assertEqual(json.loads((self.run_dir() / "handover.json").read_text())["data_dir"], str(folder.resolve()))
+
+    def test_data_folder_errors(self):
+        empty = Path(self.tmp.name) / "empty"
+        empty.mkdir()
+        before = sorted(p.name for p in self.runs.glob("*-*")) if self.runs.exists() else []
+        code, out = self.h("mission", "draft", "--data", str(empty), "--prompt", "x")
+        self.assertEqual(code, 2)
+        self.assertIn("No CSV files", out)
+        self.assertEqual(self.h("mission", "draft", "--data", "does/not/exist", "--prompt", "x")[0], 2)
+        self.assertEqual(self.h("mission", "draft", "--prompt", "x")[0], 2, "a request needs data")
+        after = sorted(p.name for p in self.runs.glob("*-*")) if self.runs.exists() else []
+        self.assertEqual(before, after, "a refused draft leaves no run folder")
+
+
 if __name__ == "__main__":
     unittest.main()

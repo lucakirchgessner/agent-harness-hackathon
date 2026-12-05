@@ -2,6 +2,8 @@
 """Agent harness CLI. Deterministic, calls no model. See concepts/architecture.md.
 
   python3 harness.py mission draft <usecase>      new run: profile the data, write the mission draft
+  python3 harness.py mission draft --data <folder> --prompt "<request>"
+                                                  new run for a request in your own words on any CSV folder
   python3 harness.py mission show | check         print the mission / run the gate
   python3 harness.py mission confirm --by <name>  HUMAN: confirm and freeze the mission
   python3 harness.py profile                      re-run trap detection, write findings.json
@@ -28,12 +30,13 @@ except ImportError:  # any python3 works: re-run inside the project's virtual en
     sys.exit("Missing dependencies. Run: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt")
 
 import argparse
+import shutil
 import time
 from pathlib import Path
 
 from harness import cost, handover, knowledge, mission, modules, risk
-from harness.core import (ROOT, Ctx, HarnessError, current_run, load_config, load_findings, log_evidence,
-                          new_run, read_json, read_jsonl, replace_findings, select, trace)
+from harness.core import (Ctx, HarnessError, current_run, load_findings, log_evidence, new_run, read_json,
+                          read_jsonl, replace_findings, select, trace, write_snapshot)
 
 
 def profile_all(ctx: Ctx) -> list[dict]:
@@ -75,15 +78,26 @@ def findings_overview(findings: list[dict]) -> None:
 
 def cmd_mission(args) -> None:
     if args.action == "draft":
-        if not args.usecase:
-            raise HarnessError("Usage: python3 harness.py mission draft <usecase>")
-        config = load_config(args.usecase)
-        ctx = Ctx(args.usecase, config, new_run(args.usecase))
-        args.run_dir = ctx.run_dir
-        findings = profile_all(ctx)
-        questions = mission.draft(ctx, findings)
-        print(f"Run: runs/{ctx.run_dir.name}  (mission.md, mission.json, findings.json written)\n")
+        config, snapshot = mission.effective_config(args.usecase, args.data, args.prompt)
+        run_dir = new_run(config["id"])
+        args.run_dir = run_dir
+        try:
+            if snapshot:              # the run keeps the config it was drafted with
+                config = write_snapshot(run_dir, config)
+            ctx = Ctx(config["id"], config, run_dir)
+            findings = profile_all(ctx)
+            questions = mission.draft(ctx, findings)
+        except Exception:             # no half-made run folder
+            shutil.rmtree(run_dir, ignore_errors=True)
+            (run_dir.parent / ".current").unlink(missing_ok=True)
+            args.run_dir = None
+            raise
+        print(f"Run: runs/{ctx.run_dir.name}  (mission.md, mission.json, findings.json written)")
+        print(f"Data: {config['data_dir']}" + ("  (no use case configuration: generic profiling only)" if config.get("generic") else "") + "\n")
         print((ctx.run_dir / "mission.md").read_text(encoding="utf-8"))
+        if config.get("irrelevant_keys"):
+            print("Not asked, because the request does not touch them: " + ", ".join(config["irrelevant_keys"])
+                  + "\n  If the request does depend on one of them, ask the human before you use it.\n")
         findings_overview(load_findings(ctx.run_dir))
         open_n = sum(q["status"] == "open" for q in questions)
         print(f"\nNEXT: show the human this mission. {open_n} question(s) are OPEN."
@@ -269,6 +283,8 @@ def main() -> int:
     p.add_argument("action", choices=["draft", "show", "check", "confirm"])
     p.add_argument("usecase", nargs="?")
     p.add_argument("--by")
+    p.add_argument("--data", help="draft: folder with the CSV files (absolute or relative to the repo)")
+    p.add_argument("--prompt", help="draft: the request in your own words; the mission then has one task, REQ-1")
     sub.add_parser("profile")
     p = sub.add_parser("sql")
     p.add_argument("query")

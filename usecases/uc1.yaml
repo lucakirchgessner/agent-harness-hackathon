@@ -41,6 +41,7 @@ decision_points:
   # modes and defaults follow defaults/Defaults UC1 (team): ask = blocking, assume = default shown as assumption
   - key: uc1.sales_units.definition            # D01, ask
     term: sell
+    match: '\bsell|\bsold\b|\bsales\b|\bverkauf'
     question: What does "sell / sold" mean when a question does not name the KPI?
     options:
       - "K01: invoiced units, net of credit notes (Controlling handbook v3) - team default (defaults D01)"

@@ -10,6 +10,7 @@ All paths are relative to the repository root. Example runs are in `runs/`.
 | `runs/.current` | `mission draft` | name of the newest run folder (one line, not committed) |
 | `runs/<run>/mission.json` | `mission draft`, `mission confirm` | mission stage: status, tasks, open questions |
 | `runs/<run>/mission.md` | same | the mission as text ("this is how I understood the request") |
+| `runs/<run>/usecase.yaml` | `mission draft --data / --prompt` | the effective configuration of that run (only for such runs) |
 | `runs/<run>/findings.json` | `mission draft`, `profile`, `handover` | traps and check findings |
 | `runs/<run>/handover.json` | `handover` | results, evidence, assumptions, open points, cost |
 | `runs/<run>/handover.md` | `handover` | the same content as a readable page |
@@ -37,11 +38,31 @@ The UI in `frontend/app.py` does exactly this. To run the agent for a confirmed 
 agent's transcript to `runs/<run>/agent.log` and its process ID to `runs/<run>/agent.pid` (both not committed),
 and follows `trace.jsonl` for the live progress.
 
+## Starting a run: use case, data folder, request
+
+```bash
+python3 harness.py mission draft uc1                                    # a configured use case with its task list
+python3 harness.py mission draft --data <folder> --prompt "<request>"   # a request in your own words on any CSV folder
+python3 harness.py mission draft uc1 --prompt "<request>"               # a request on the data of a configured use case
+```
+
+- `--data <folder>`: absolute or relative to the repository. If a file in `usecases/` is configured for that folder,
+  its decision points, trap checks and limits apply. Otherwise the run uses a generic configuration: the automatic
+  profiling (duplicates, missing values, date formats, spelling variants, personal data, injections) needs none.
+  The use case ID of a generic run is the folder name in lower case with `_` (e.g. `shop_data`).
+- `--prompt "<request>"`: the mission has one task, `REQ-1`. The agent writes one result item per question in the
+  request (`A1`, `A2`, ...) with the question text in the field `question`. Only decision points that the request
+  touches are asked; the others are listed in `irrelevant_keys` of the run's configuration.
+- A run started with `--data` or `--prompt` stores its effective configuration in `runs/<run>/usecase.yaml` and is
+  bound to it. Runs without that file use `usecases/<usecase>.yaml`.
+- A refused draft (folder missing, no CSV, request without data, generic folder without a request) leaves no run folder.
+
 ## `runs/<run>/mission.json`
 
 ```json
 {
   "usecase": "uc1", "run": "uc1-20261205-164434", "title": "Sales KPIs", "goal": "...",
+  "request": "How many vans did Market A sell in Q3 2026?", "data_dir": "data/UC1_sales_kpis",
   "status": "draft | confirmed", "confirmed_by": "Luca", "confirmed_at": "2026-12-05T16:51:29+01:00", "hash": "sha256...",
   "tasks": [{"id": "T1-1", "task": "...", "acceptance": "...", "deliverable": "...", "items": 10}],
   "questions": [{
@@ -56,6 +77,9 @@ and follows `trace.jsonl` for the live progress.
   }]
 }
 ```
+
+`request` is the user's text when the run was started with `--prompt`, otherwise `null`. `data_dir` is the data
+folder, relative to the repository or absolute. A request task has `"free_items": true` and `"items": 1`.
 
 UI states of the mission stage: `draft` with at least one question `open` means "validation needed",
 `draft` without open questions means "ready to confirm", `confirmed` means running or done.
@@ -91,6 +115,7 @@ Optional fields are only present when they apply.
 ```json
 {
   "run": "...", "usecase": "uc1", "title": "Sales KPIs", "generated_at": "...",
+  "request": null, "data_dir": "data/UC1_sales_kpis",
   "status": "PASSED | REVIEW | FAILED",
   "summary": {"verified": 1, "assumption": 11, "problem": 0, "items": 12},
   "mission": {"goal": "...", "status": "confirmed", "confirmed_by": "...", "confirmed_at": "...", "hash": "...", "hash_valid": true},
@@ -124,6 +149,8 @@ Optional fields are only present when they apply.
 }
 ```
 
+- `request`, `data_dir`: as in `mission.json`. In a result, `question` is the text from the task's item list, or the
+  item's own `question` field for a request task. For a request task the criterion's `items` equals `produced`.
 - `questions`, `blocking_questions`: same shape as in `mission.json`. `traps`, `check_findings`: finding format.
 - Result status: `verified` = all checks passed. `assumption` = all checks passed, depends on a declared assumption.
   `problem` = at least one check failed; the reasons are in `problems`.

@@ -64,14 +64,20 @@ results cite it.
 |---|---|---|
 | Core: `harness.py` + `harness/*.py` | about 1,800 | never |
 | Rules and guardrails: `AGENTS.md`, `opencode.jsonc`, plugin, `/mission` | about 200 | never |
-| `usecases/uc1.yaml` (Sales KPIs) | 165 | this file is the use case |
-| `usecases/uc2.yaml` (Workshop reports) | 148 | this file is the use case |
+| `usecases/uc1.yaml` (Sales KPIs) | about 250 | this file is the use case |
+| `usecases/uc2.yaml` (Workshop reports) | about 290 | this file is the use case |
+| `frontend/app.py` (chat UI) | about 600 | never |
 
 The code contains no `if usecase == ...`. A use case file holds: the tasks and how their results are
 verified, the unclear points (blocking or with a default assumption), and the trap checks the generic
 profiler can not guess (relations, conflicting definitions, a few SQL checks).
 
 ### A new use case tomorrow
+
+Without any configuration: point the harness at a folder and ask, `python3 harness.py mission draft --data <folder> --prompt "<request>"`
+(or the same in the UI). The generic profiler and all checks work; only the use-case-specific questions and trap checks are missing.
+With a configuration:
+
 
 1. Put the CSV files into `data/<name>/`.
 2. Copy `usecases/uc1.yaml`, change title, goal, tasks and decision points.
@@ -93,7 +99,9 @@ The UC1 values match the team's own cross-check in `reference/` for the readings
 
 ## Demo script
 
-In the UI (`./start-ui.sh`): choose `uc1`, "Neue Mission starten", answer the questions, confirm, start the agent, read the handover.
+In the UI (`./start-ui.sh`): choose the data folder, type the request (or run all tasks of the use case), answer the
+questions in the chat, confirm, and watch the live architecture view while the agent works. Every answer has an icon
+that opens its sources; decisions link to their entry in the knowledge base. Usage (tokens, cost, queries) is shown per run.
 The same in the OpenCode chat:
 
 ```bash

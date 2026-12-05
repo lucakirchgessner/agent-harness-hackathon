@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import re
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -62,14 +63,59 @@ def load_config(usecase: str) -> dict:
         raise HarnessError(f"Unknown use case '{usecase}'. Available: {available}")
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
     config["id"] = usecase
-    config["_path"] = str(path.relative_to(ROOT))
+    config["_path"] = rel_path(path)
     return config
 
 
+def rel_path(path: Path) -> str:
+    """Relative to the repo where possible, else absolute. `ROOT / rel_path(p)` always works."""
+    try:
+        return str(path.resolve().relative_to(ROOT))
+    except ValueError:
+        return str(path.resolve())
+
+
+def config_for_data(folder: str) -> dict:
+    """The config for a data folder: the use case that is configured for it, else a generic one.
+
+    A generic config knows nothing about the data. The automatic profiling (duplicates, missing
+    values, date formats, spelling variants, personal data, injections) works without any config.
+    """
+    path = (ROOT / folder).resolve()
+    if not path.is_dir():
+        raise HarnessError(f"Data folder not found: {folder}")
+    if not any(path.glob("*.csv")):
+        raise HarnessError(f"No CSV files in {folder}. Point --data at a folder that contains the CSV files.")
+    for candidate in sorted(USECASES.glob("*.yaml")):
+        config = load_config(candidate.stem)
+        if (ROOT / config["data_dir"]).resolve() == path:
+            return config
+    slug = re.sub(r"[^a-z0-9]+", "_", path.name.lower()).strip("_") or "data"
+    return {"id": slug, "title": path.name, "data_dir": rel_path(path), "generic": True,
+            "scope": ["The request, answered from the tables listed under Inputs"],
+            "out_of_scope": ["Anything that was not asked for", "Changing the input data",
+                             "Deciding unclear points without a human"],
+            "tasks": {}, "decision_points": [], "profile": {}}
+
+
+def write_snapshot(run_dir: Path, config: dict) -> dict:
+    """Bind a run to the config it was drafted with (runs started with --data or --prompt)."""
+    path = run_dir / "usecase.yaml"
+    body = {k: v for k, v in config.items() if not k.startswith("_")}
+    path.write_text("# Effective configuration of this run, written by `mission draft`. Do not edit.\n"
+                    + yaml.safe_dump(body, sort_keys=False, allow_unicode=True, width=120), encoding="utf-8")
+    return {**config, "_path": rel_path(path)}
+
+
 def new_run(usecase: str) -> Path:
-    RUNS.mkdir(exist_ok=True)
-    run_dir = RUNS / f"{usecase}-{datetime.now():%Y%m%d-%H%M%S}"
-    run_dir.mkdir()
+    RUNS.mkdir(parents=True, exist_ok=True)
+    while True:                       # the name carries the second it was created in
+        run_dir = RUNS / f"{usecase}-{datetime.now():%Y%m%d-%H%M%S}"
+        try:
+            run_dir.mkdir()
+            break
+        except FileExistsError:
+            time.sleep(1)
     CURRENT.write_text(run_dir.name + "\n", encoding="utf-8")
     return run_dir
 
@@ -196,8 +242,18 @@ def build_db(config: dict, run_dir: Path | None = None):
         raise HarnessError(f"No CSV files in {config['data_dir']}")
     for f in files:
         name, p = table_name(f), str(f).replace("'", "''")
-        con.execute(f"CREATE TABLE raw.{name} AS SELECT * FROM read_csv('{p}', header=true, all_varchar=true, sample_size=-1)")
-        con.execute(f"CREATE TABLE {name} AS SELECT * FROM read_csv('{p}', header=true, sample_size=-1)")
+        try:
+            con.execute(f"CREATE TABLE raw.{name} AS SELECT * FROM read_csv('{p}', header=true, all_varchar=true, sample_size=-1)")
+        except duckdb.Error as exc:
+            raise HarnessError(f"Can not read {f.name} as CSV: {str(exc).splitlines()[0]}")
+        # Typed table for the agent. Mixed formats in one column (a trap, reported by the profiler) can
+        # break type detection: then dates stay text, and as a last resort every column stays text.
+        for options in ("", ", auto_type_candidates=['BOOLEAN', 'BIGINT', 'DOUBLE', 'VARCHAR']", ", all_varchar=true"):
+            try:
+                con.execute(f"CREATE TABLE {name} AS SELECT * FROM read_csv('{p}', header=true, sample_size=-1{options})")
+                break
+            except duckdb.Error:
+                continue
     # The agent's own results, so aggregations over them are reproducible by SQL too.
     con.execute("CREATE TABLE results(id VARCHAR, task VARCHAR, value DOUBLE, labels VARCHAR[], flags VARCHAR[])")
     if run_dir is not None:
@@ -246,6 +302,11 @@ class Ctx:
     @classmethod
     def for_run(cls, run_dir: Path) -> "Ctx":
         usecase = run_usecase(run_dir)
+        snapshot = run_dir / "usecase.yaml"
+        if snapshot.exists():         # the run carries its own config (--data / --prompt)
+            config = yaml.safe_load(snapshot.read_text(encoding="utf-8")) or {}
+            config.update(id=usecase, _path=rel_path(snapshot))
+            return cls(usecase, config, run_dir)
         return cls(usecase, load_config(usecase), run_dir)
 
     @property

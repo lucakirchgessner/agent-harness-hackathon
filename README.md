@@ -27,8 +27,19 @@ npm install -g @opencode/cli        # OpenCode V2, the agent runtime
 
 and an OpenRouter key, entered once in the UI under "Einrichtung" (stored in `.env`, never committed).
 
-In the UI: choose a use case, "Neue Mission starten", answer the open questions, confirm the mission, start the agent,
-read the handover. Without the UI the same run works in the OpenCode chat: `./start.sh`, then `/mission uc1`.
+The UI works like a coding-agent chat:
+
+- **Prompt and data folder:** choose the folder with the CSV files (any folder, with or without a use case
+  configuration) and type the request, or run all tasks of a configured use case.
+- **Questions in the chat:** the harness asks what is unclear, you decide, the answer is stored as knowledge.
+- **Answers with sources:** behind every answer an icon opens definition, data source, filters, the evidence
+  query, and the decision it rests on, with a link to that entry in the knowledge base.
+- **Live architecture:** next to the chat, a small architecture view highlights where the harness is right now
+  (guardrails, masking, checks, handover) and what it is doing.
+- **Usage:** tokens, cost, queries and duration per run, and the total over all runs.
+- **Export:** the handover as Markdown, JSON, or a zip with every file of the run.
+
+Without the UI the same run works in the OpenCode chat: `./start.sh`, then `/mission uc1`.
 
 | Path | What |
 |---|---|

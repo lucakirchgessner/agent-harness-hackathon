@@ -166,9 +166,12 @@ def check(ctx: Ctx) -> list[dict]:
 
     for task_id, tcfg in (ctx.config.get("tasks") or {}).items():
         tcfg = tcfg or {}
-        expected = [e["id"] for e in ctx.items(task_id)]
+        free = bool(tcfg.get("free_items"))       # a request: the agent decides how many items answer it
+        expected = [] if free else [e["id"] for e in ctx.items(task_id)]
         got = {str(i["id"]): i for i in items if str(i.get("task")) == task_id}
         missing = [e for e in expected if e not in got]
+        if free and not got:
+            add("missing_item", f"result: task {task_id}", "The request has no result item.", task=task_id)
         if missing:
             add("missing_item", f"result: task {task_id}",
                 f"{len(missing)} of {len(expected)} expected item(s) have no result: {', '.join(missing[:20])}"
@@ -183,7 +186,7 @@ def check(ctx: Ctx) -> list[dict]:
 
         for item_id, item in got.items():
             where = f"result: item {item_id}"
-            if item_id not in expected:
+            if not free and item_id not in expected:
                 add("unknown_item", where, f"Not an expected item of task {task_id}.", item_id, task_id)
                 continue
             empty = [f for f in tcfg.get("required_fields", []) if item.get(f) in (None, "", [], {})]

@@ -75,6 +75,8 @@ One item per expected result. The mission says which items each task expects (un
 ```
 
 - `id`, `task`: the item ID and the task ID from the mission. A task without an item list expects one item whose `id` is the task ID.
+- A request task (`REQ-1`, a request in the human's own words): write one item per question in the request, with the ids `A1`, `A2`, ... and the task `REQ-1`.
+  Put the text of the question you answer into the field `question`.
 - `value`: the number (or the single name) that answers the question. It must be a cell of a cited evidence query.
 - `evidence`: IDs printed by `harness.py sql`. Cite the query that produced the final value.
 - `knowledge_refs`, `assumptions`: the D-IDs and A-IDs the result depends on. Your own extra assumptions go into `assumptions` as plain sentences.
