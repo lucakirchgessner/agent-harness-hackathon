@@ -18,8 +18,8 @@ Clone https://github.com/lucakirchgessner/agent-harness-hackathon, read INSTALL.
 and follow it step by step. Stop and ask me where the guide says to ask the human.
 ```
 
-**Or start it yourself in one step** (after "Download ZIP" or `git clone`; until the pull request is merged
-the code is on the branch `prototype`):
+**Or start it yourself in one step** (after "Download ZIP" or `git clone`). For the pitch, `./demo.sh` starts the
+same UI with an empty knowledge base, see [docs/pitch-demo.md](docs/pitch-demo.md):
 
 | System | How |
 |---|---|
@@ -36,15 +36,20 @@ npm install -g @opencode/cli        # OpenCode V2, the agent runtime
 
 and an OpenRouter key, entered once in the UI under "Einrichtung" (stored in `.env`, never committed).
 
-The UI works like a coding-agent chat:
+The UI works like a coding-agent chat and is built for one thing: you can follow what the tool does, did and is doing.
 
-- **Prompt and data folder:** choose the folder with the CSV files (any folder, with or without a use case
-  configuration) and type the request, or run all tasks of a configured use case.
-- **Questions in the chat:** the harness asks what is unclear, you decide, the answer is stored as knowledge.
-- **Answers with sources:** behind every answer an icon opens definition, data source, filters, the evidence
-  query, and the decision it rests on, with a link to that entry in the knowledge base.
-- **Live architecture:** next to the chat, a small architecture view highlights where the harness is right now
-  (guardrails, masking, checks, handover) and what it is doing.
+- **Prompt and data folder:** choose the folder with the CSV files and type the request, or run all tasks of a project.
+  A copied folder is recognised by its file names. For a new folder the UI creates the project file.
+- **Projects:** goal, rules (always / never), unclear points (ask or assume) and trap checks of a project are
+  shown on one page and can be edited there. This file is the only thing that changes per use case.
+- **Mission in the chat:** the harness shows how it understood the request. You can change goal, scope and rules
+  before you confirm. Nothing runs before the confirmation.
+- **Questions:** before the run for every point marked "ask", and during the run when the agent hits something
+  unclear (`harness.py ask`). Every answer is stored as knowledge and not asked again.
+- **Answers with checks and sources:** each answer shows the number, the checks it passed, and an icon that opens
+  definition, data source, filters, the evidence query and the decision it rests on, with a link to that entry.
+- **Trajectory:** every step of the run in plain language (who did what, when, what was refused), live next to
+  the chat and kept afterwards. A small architecture view highlights where the harness is right now.
 - **Usage:** tokens, cost, queries and duration per run, and the total over all runs.
 - **Export:** the handover as Markdown, JSON, or a zip with every file of the run.
 

@@ -13,6 +13,7 @@ import html
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -45,6 +46,12 @@ CSS = """
   [data-testid="stColumn"]:has(.st-key-livepanel) {position: sticky; top: 3.2rem; align-self: flex-start;}
   [data-testid="stPopover"] button {padding: .1rem .45rem; min-height: 0; border-radius: 999px;}
   [data-testid="stPopover"] button [data-testid="stIconMaterial"] {display: none;}
+  .value {font-size: 1.7rem; font-weight: 700; color: #111827; line-height: 1.2; margin-bottom: .15rem;}
+  .chips {margin-top: .35rem;} .chip {display: inline-block; font-size: .72rem; padding: .08rem .5rem; border-radius: 999px; margin: 0 .3rem .25rem 0;}
+  .chip-ok {background: #f3f4f6; color: #374151;} .chip-bad {background: #fee2e2; color: #991b1b; font-weight: 700;}
+  .now {background: #111827; color: #f9fafb; border-radius: 8px; padding: .5rem .7rem; font-size: .84rem; margin-bottom: .5rem;}
+  .step {font-size: .76rem; line-height: 1.35; padding: .12rem 0; border-bottom: 1px solid #f3f4f6;}
+  .step .when {color: #9ca3af; margin-right: .4rem; font-variant-numeric: tabular-nums;} .step .who {font-weight: 700; margin-right: .4rem;}
   a.kb {text-decoration: none; font-weight: 600; color: #111827; border-bottom: 1px solid #9ca3af;}
 </style>
 """
@@ -110,6 +117,17 @@ def usecase_for(folder: str) -> str | None:
         if cfg.get("data_dir") and (ROOT / cfg["data_dir"]).resolve() == target:
             return name
     return None
+
+
+def project_for(folder: str) -> tuple[str | None, str]:
+    """The project that applies to a folder: by path, or by identical CSV file names (a copied folder)."""
+    by_path = usecase_for(folder)
+    if by_path:
+        return by_path, "den Pfad"
+    names = {p.name.lower() for p in (ROOT / folder).glob("*.csv")}
+    same = [name for name, cfg in configs().items() if cfg.get("data_dir") and (ROOT / cfg["data_dir"]).is_dir()
+            and {p.name.lower() for p in (ROOT / cfg["data_dir"]).glob("*.csv")} == names] if names else []
+    return (same[0], "gleiche Dateinamen") if len(same) == 1 else (None, "")
 
 
 def data_folders() -> list[str]:
@@ -212,7 +230,12 @@ def run_state(run: str) -> dict:
     else:
         phase = "ready"
     data_dir = mission.get("data_dir") or (configs().get(mission.get("usecase"), {}) or {}).get("data_dir", "")
+    asked = []
+    for q in read_jsonl(run_dir / "questions.jsonl"):          # questions the agent asked during the run
+        entry = knowledge.lookup(q["key"])
+        asked.append({**q, "status": "answered", "decision": entry["id"]} if entry else {**q, "status": "pending"})
     return {"run": run, "dir": run_dir, "mission": mission, "questions": questions, "open": open_q, "handover": handover,
+            "asked": asked, "pending": [q for q in asked if q["status"] == "pending"],
             "has_results": has_results, "running": running, "phase": phase, "data_dir": data_dir,
             "findings": (read_json(run_dir / "findings.json", {}) or {}).get("findings", []),
             # the UI's own cost polling is not part of what the agent did
@@ -253,23 +276,67 @@ def _cmd(t: dict) -> str:
     return " ".join(parts[2:] if parts[:1] == ["--run"] else parts)
 
 
-# ---------------------------------------------------------------- live architecture
+# ---------------------------------------------------------------- transparency: where it is, what it did
 
 NODES = {  # id: (x, y, w, h, label, sub)
-    "human": (10, 8, 320, 38, "Mensch", "fragt, entscheidet, bestätigt"),
-    "agent": (10, 66, 320, 38, "Agent (OpenCode + Modell)", "versteht, fragt ab, formuliert"),
-    "guard": (10, 124, 320, 38, "Guardrails", "Berechtigungen + Plugin"),
-    "mission": (20, 206, 96, 40, "mission", "Auftrag"), "knowledge": (122, 206, 96, 40, "knowledge", "Wissen"),
-    "data_quality": (224, 206, 96, 40, "data_quality", "Fallen, Belege"),
-    "risk": (20, 252, 96, 40, "risk", "PII, Injection"), "cost": (122, 252, 96, 40, "cost", "Verbrauch"),
-    "handover": (224, 252, 96, 40, "handover", "Übergabe"),
-    "data": (10, 326, 100, 38, "Daten", "nur lesend"), "kb": (120, 326, 100, 38, "Wissen", "Entscheidungen"),
-    "runs": (230, 326, 100, 38, "Lauf", "Belege, Ergebnis"),
+    "human": (10, 8, 320, 34, "Mensch", "fragt, entscheidet, bestätigt"),
+    "agent": (10, 58, 320, 34, "Agent (OpenCode + Modell)", "versteht, fragt ab, formuliert"),
+    "guard": (10, 108, 320, 34, "Guardrails", "Berechtigungen + Plugin"),
+    "mission": (20, 182, 96, 36, "mission", "Auftrag"), "knowledge": (122, 182, 96, 36, "knowledge", "Wissen"),
+    "data_quality": (224, 182, 96, 36, "data_quality", "Fallen, Belege"),
+    "risk": (20, 224, 96, 36, "risk", "PII, Injection"), "cost": (122, 224, 96, 36, "cost", "Verbrauch"),
+    "handover": (224, 224, 96, 36, "handover", "Übergabe"),
+    "data": (10, 290, 100, 34, "Daten", "nur lesend"), "kb": (120, 290, 100, 34, "Wissen", "Entscheidungen"),
+    "runs": (230, 290, 100, 34, "Lauf", "Belege, Ergebnis"),
 }
+
+
+def describe(t: dict) -> tuple[str, str, bool]:
+    """One trace entry in plain language: (who, what, refused)."""
+    from_ui, cmd = t["command"].startswith("--run "), _cmd(t)
+    refused = t["outcome"].startswith("refused")
+    why = t["outcome"][9:130] if refused else ""
+
+    def arg(flag: str) -> str:
+        m = re.search(rf"{flag} (\"[^\"]+\"|\S+)", cmd)
+        return m.group(1).strip('"') if m else ""
+
+    who = "Mensch" if from_ui else "Agent"
+    if cmd.startswith("mission draft"):
+        return "Harness", "Mission entworfen und Daten auf Fallen geprüft", refused
+    if cmd.startswith("mission confirm"):
+        return "Mensch", f"Bestätigung abgelehnt: {why}" if refused else f"Mission bestätigt von {arg('--by')} und eingefroren", refused
+    if cmd.startswith("mission set"):
+        return "Mensch", f"Mission angepasst: Abschnitt {arg('--section')}", refused
+    if cmd.startswith("mission"):
+        return who, "Mission gelesen", refused
+    if cmd.startswith("knowledge add"):
+        return "Mensch", f"Entscheidung gespeichert: {arg('--key')}", refused
+    if cmd.startswith("knowledge confirm"):
+        return "Mensch", f"Vorschlag bestätigt: {cmd.split()[2] if len(cmd.split()) > 2 else ''}", refused
+    if cmd.startswith("knowledge propose"):
+        return "Agent", f"Vorschlag gemacht (gilt erst nach Bestätigung): {arg('--key')}", refused
+    if cmd.startswith("knowledge"):
+        return who, "Wissen nachgeschlagen: " + " ".join(cmd.split()[2:3]), refused
+    if cmd.startswith("sql"):
+        if refused:
+            return "Harness", f"Abfrage abgewiesen: {why}", True
+        return "Agent", f"Abfrage {t.get('evidence', '')}: {t.get('rows', '?')} Zeile(n), Ausgabe maskiert, Beleg protokolliert", False
+    if cmd.startswith("scan"):
+        return "Harness", f"Schreiben blockiert: {why}" if refused else "Ausgabe vor dem Schreiben geprüft: sauber", refused
+    if cmd.startswith("ask"):
+        return "Agent", f"Rückfrage an den Menschen: {arg('--key')}", refused
+    if cmd.startswith(("handover", "check")):
+        return "Harness", "Prüfungen ausgeführt" + (f": {t['status']}" if t.get("status") else ""), refused
+    if cmd.startswith("profile"):
+        return "Harness", "Daten erneut auf Fallen geprüft", refused
+    return who, (f"Abgewiesen: {why}" if refused else cmd[:80]), refused
 
 
 def live_position(s: dict) -> tuple[set[str], str]:
     """Which parts of the architecture are active right now, and one sentence saying what happens."""
+    if s["pending"]:
+        return {"human", "agent", "knowledge", "kb"}, f"Der Agent wartet auf deine Antwort: {s['pending'][0]['question'][:90]}"
     if s["phase"] == "questions":
         return {"human", "knowledge", "kb"}, f"Wartet auf deine Entscheidung: {len(s['open'])} Rückfrage(n) offen."
     if s["phase"] == "confirm":
@@ -284,62 +351,109 @@ def live_position(s: dict) -> tuple[set[str], str]:
     cmd, refused = _cmd(last), last["outcome"].startswith("refused")
     age = (datetime.now().astimezone() - datetime.fromisoformat(last["ts"])).total_seconds()
     if refused:
-        return {"agent", "guard"}, "Vom Harness abgewiesen: " + last["outcome"][9:110]
+        return {"agent", "guard"}, describe(last)[1]
     if age > 25:
         return {"agent"}, "Der Agent denkt nach oder schreibt Ergebnisse."
+    active = {"agent", "guard"}
     if cmd.startswith("sql"):
-        return {"agent", "guard", "risk", "data", "runs"}, f"Abfrage {last.get('evidence', '')}: Ausgabe wird maskiert, Beleg protokolliert."
-    if cmd.startswith("scan"):
-        return {"agent", "guard", "risk"}, "Ausgabe-Scan vor dem Schreiben: Personendaten, Injections, Zusagen."
-    if cmd.startswith("knowledge"):
-        return {"agent", "guard", "knowledge", "kb"}, "Wissensbasis: " + cmd.split()[1] + "."
-    if cmd.startswith(("handover", "check")):
-        return {"mission", "knowledge", "data_quality", "risk", "cost", "handover", "runs"}, "Prüfungen laufen: Belege neu berechnen, Labels und Zitate prüfen, Ausgaben scannen."
-    if cmd.startswith("mission"):
-        return {"agent", "guard", "mission"}, "Der Agent liest die Mission."
-    return {"agent", "guard"}, cmd[:80]
+        active |= {"risk", "data", "runs"}
+    elif cmd.startswith("scan"):
+        active |= {"risk"}
+    elif cmd.startswith(("knowledge", "ask")):
+        active |= {"knowledge", "kb"}
+    elif cmd.startswith(("handover", "check")):
+        active = {"mission", "knowledge", "data_quality", "risk", "cost", "handover", "runs"}
+    elif cmd.startswith("mission"):
+        active |= {"mission"}
+    return active, describe(last)[1]
 
 
 def architecture_svg(active: set[str], pulse: bool) -> str:
-    parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 374" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">',
-             '<rect x="10" y="182" width="320" height="120" rx="8" fill="#ffffff" stroke="#9ca3af"/>',
-             '<text x="20" y="198" font-size="10.5" font-weight="700" fill="#374151">harness.py · deterministisch, kein Modell</text>']
-    for x, y1, y2 in ((170, 46, 66), (170, 104, 124), (170, 162, 182), (60, 302, 326), (170, 302, 326), (280, 302, 326)):
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 332" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">',
+             '<rect x="10" y="158" width="320" height="110" rx="8" fill="#ffffff" stroke="#9ca3af"/>',
+             '<text x="20" y="174" font-size="10.5" font-weight="700" fill="#374151">harness.py · deterministisch, kein Modell</text>']
+    for x, y1, y2 in ((170, 42, 58), (170, 92, 108), (170, 142, 158), (60, 268, 290), (170, 268, 290), (280, 268, 290)):
         parts.append(f'<line x1="{x}" y1="{y1}" x2="{x}" y2="{y2}" stroke="#9ca3af" stroke-width="1.4"/>')
     for node, (x, y, w, h, label, sub) in NODES.items():
         on = node in active
         fill, stroke, text, subtext = ("#111827", "#111827", "#ffffff", "#d1d5db") if on else ("#f9fafb", "#d1d5db", "#374151", "#9ca3af")
         anim = '<animate attributeName="opacity" values="1;0.55;1" dur="1.4s" repeatCount="indefinite"/>' if on and pulse else ""
         parts.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="7" fill="{fill}" stroke="{stroke}">{anim}</rect>')
-        parts.append(f'<text x="{x + w / 2}" y="{y + 16}" font-size="11.5" font-weight="700" text-anchor="middle" fill="{text}">{label}</text>')
-        parts.append(f'<text x="{x + w / 2}" y="{y + 30}" font-size="9.5" text-anchor="middle" fill="{subtext}">{sub}</text>')
+        parts.append(f'<text x="{x + w / 2}" y="{y + 15}" font-size="11.5" font-weight="700" text-anchor="middle" fill="{text}">{label}</text>')
+        parts.append(f'<text x="{x + w / 2}" y="{y + 28}" font-size="9.5" text-anchor="middle" fill="{subtext}">{sub}</text>')
     return "".join(parts) + "</svg>"
+
+
+def trajectory(s: dict, height: int | None = 210) -> None:
+    """Everything that happened in this run, step by step, newest at the bottom."""
+    rows = []
+    for t in s["trace"]:
+        who, what, refused = describe(t)
+        color = "#b91c1c" if refused else "#374151"
+        tag = {"Mensch": "#c2410c", "Agent": "#1d4ed8", "Harness": "#111827"}[who]
+        rows.append(f'<div class="step"><span class="when">{t["ts"][11:19]}</span><span class="who" style="color:{tag}">{who}</span>'
+                    f'<span style="color:{color}">{html.escape(what)}</span></div>')
+    with st.container(height=height) if height else st.container():
+        st.markdown("".join(rows[-400:]) or '<div class="muted">Noch keine Schritte.</div>', unsafe_allow_html=True)
 
 
 def live_panel(run: str) -> None:
     s = run_state(run)
     active, note = live_position(s)
-    st.markdown("**Live: wo der Harness gerade ist**")
-    st.image(architecture_svg(active, s["phase"] == "running"), width=300)
-    st.markdown(f'<div class="muted"><b style="color:#111827">Gerade:</b> {html.escape(note)}</div>', unsafe_allow_html=True)
-    st.markdown("**Verbrauch dieses Laufs**")
+    st.markdown(f'<div class="now"><b>Gerade:</b> {html.escape(note)}</div>', unsafe_allow_html=True)
+    st.image(architecture_svg(active, s["phase"] == "running"), width=230)
     if s["phase"] == "running" and time.time() - st.session_state.get("cost_poll", 0) > 8:
         st.session_state["cost_poll"] = time.time()
         harness("cost", run=run)                       # asks OpenCode for the session's tokens and cost so far
         s = run_state(run)
+    st.markdown("**Verbrauch**")
     st.markdown(usage_html(usage_of(s)), unsafe_allow_html=True)
+    refused = sum(1 for t in s["trace"] if t["outcome"].startswith("refused"))
+    st.markdown(f"**Verlauf** <span class='muted'>{len(s['trace'])} Schritte, {refused} abgewiesen</span>", unsafe_allow_html=True)
+    trajectory(s)
     if s["phase"] == "running":
-        for t in s["trace"][-2:]:
-            st.caption(f"{t['ts'][11:19]} · {t['outcome'][:28]} · {_cmd(t)[:60]}")
+        st.session_state["was_running"] = run
+        if len(s["pending"]) != st.session_state.get("pending_seen", 0):   # a question came in: show it in the chat
+            st.session_state["pending_seen"] = len(s["pending"])
+            st.rerun()
     elif st.session_state.get("was_running") == run:   # the agent just finished: final checks, then show the result
         st.session_state.pop("was_running")
         harness("handover", run=run)
         st.rerun()
-    if s["phase"] == "running":
-        st.session_state["was_running"] = run
 
 
 # ---------------------------------------------------------------- chat: one run as a conversation
+
+CHECK_LABEL = {"required_fields": "Pflichtangaben vollständig", "evidence_reproduced": "Abfrage neu berechnet, identisch",
+               "value_in_evidence": "Zahl stammt aus der Abfrage", "labels_allowed": "Label zum Datum gültig",
+               "quote_found": "Zitat steht im Datensatz", "decisions_cited": "Entscheidung zitiert",
+               "output_scan": "keine Personendaten in der Ausgabe"}
+
+
+def checks_of(r: dict, h: dict) -> list[dict]:
+    """The checks this answer passed or failed. Older handovers have no per-result list: derive the basics."""
+    if r.get("checks"):
+        return r["checks"]
+    evidence = {e["id"]: e for e in h["details"]["evidence"]}
+    out = []
+    if r.get("evidence"):
+        out.append({"check": "evidence_reproduced", "ok": all(evidence.get(e, {}).get("reproduced") for e in r["evidence"])})
+    if r.get("value") not in (None, "") and r.get("evidence"):
+        out.append({"check": "value_in_evidence", "ok": not any("value_not_in_evidence" in p for p in r.get("problems", []))})
+    if r.get("knowledge_refs"):
+        out.append({"check": "decisions_cited", "ok": not any("decision" in p for p in r.get("problems", []))})
+    out.append({"check": "output_scan", "ok": not any(p.startswith(("pii", "injection", "commitment")) for p in r.get("problems", []))})
+    return out
+
+
+def fmt_value(value) -> str:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return str(value)
+    text = f"{number:,.0f}" if number == int(number) else f"{number:,.3f}".rstrip("0").rstrip(".")
+    return text.replace(",", " ")
+
 
 def sources_popover(r: dict, h: dict) -> None:
     """The small icon behind every answer: where it comes from and why."""
@@ -347,24 +461,29 @@ def sources_popover(r: dict, h: dict) -> None:
     decisions = {d["id"]: d for d in h["decisions_applied"]}
     assumptions = {a["id"]: a for a in h["assumptions"]}
     with st.popover("ⓘ", help="Quellen und Gründe"):
+        for d in r.get("knowledge_refs", []):
+            entry = decisions.get(d, {})
+            st.markdown(f"**Entscheidung** {kb_link(d)}  \n{html.escape(entry.get('answer', ''))}  \n"
+                        f"<span class='muted'>Grund: {html.escape(entry.get('reason', '-'))} · entschieden von {html.escape(entry.get('decided_by', '?'))}, {entry.get('date', '')}</span>",
+                        unsafe_allow_html=True)
         src = r.get("source", {})
         for label, field in (("Definition", "definition"), ("Datenquelle", "data"), ("Filter", "filters"), ("Zitat aus dem Datensatz", "quote")):
             if src.get(field):
                 st.markdown(f"**{label}**  \n{src[field]}")
         if r.get("how"):
             st.markdown("**Rechenweg**  \n" + "  \n".join(f"{n}. {step}" for n, step in enumerate(r["how"], 1)))
-        for d in r.get("knowledge_refs", []):
-            entry = decisions.get(d, {})
-            st.markdown(f"**Entscheidung** {kb_link(d)}  \n{html.escape(entry.get('answer', ''))}  \n"
-                        f"<span class='muted'>Grund: {html.escape(entry.get('reason', '-'))} · entschieden von {html.escape(entry.get('decided_by', '?'))}, {entry.get('date', '')}</span>",
-                        unsafe_allow_html=True)
         for a in r.get("assumptions", []):
-            st.markdown(f"**Annahme {a}**  \n{assumptions.get(a, {}).get('text', a)}" if a in assumptions else f"**Annahme**  \n{a}")
+            st.markdown(f"**Annahme {a}**  \n{assumptions[a]['text']}" if a in assumptions else f"**Annahme**  \n{a}")
         for e in r.get("evidence", []):
             ev = evidence.get(e)
             if ev:
                 st.markdown(f"**Beleg {e}** · {ev['rows']} Zeile(n) · {'neu berechnet, identisch' if ev['reproduced'] else 'NICHT reproduziert'}")
                 st.code(" ".join(ev["sql"].split()), language="sql", wrap_lines=True)
+        for c in checks_of(r, h):
+            if c.get("detail"):
+                st.caption(f"{'✓' if c['ok'] else '✗'} {CHECK_LABEL.get(c['check'], c['check'])}: {c['detail']}")
+        for p in r.get("open_points", []):
+            st.markdown(f"**Offener Punkt**  \n{p}")
         for p in r.get("problems", []):
             st.error(p)
 
@@ -376,16 +495,22 @@ def message_result(r: dict, h: dict) -> None:
         with text:
             if r.get("question"):
                 st.caption(f"{r['id']} · {r['question']}")
-            st.markdown(f'<span class="dot" style="background:{DOT[color]}" title="{r["status"]}"></span>{html.escape(str(r["answer"]))}', unsafe_allow_html=True)
-            for p in r.get("open_points", []):
-                st.caption(f"Offener Punkt: {p}")
+            dot = f'<span class="dot" style="background:{DOT[color]}" title="{r["status"]}"></span>'
+            if r.get("value") not in (None, ""):
+                st.markdown(f'<div class="value">{dot}{html.escape(fmt_value(r["value"]))}</div>', unsafe_allow_html=True)
+                st.markdown(str(r["answer"]))
+            else:
+                st.markdown(dot + html.escape(str(r["answer"])), unsafe_allow_html=True)
+            chips = "".join(f'<span class="chip {"chip-ok" if c["ok"] else "chip-bad"}">{"✓" if c["ok"] else "✗"} {CHECK_LABEL.get(c["check"], c["check"])}</span>'
+                            for c in checks_of(r, h))
+            st.markdown(f'<div class="chips">{chips}</div>', unsafe_allow_html=True)
         with icon:
             sources_popover(r, h)
 
 
-def message_question(q: dict, run: str, name: str) -> None:
+def message_question(q: dict, run: str, name: str, during_run: bool = False) -> None:
     with st.chat_message("assistant"):
-        st.markdown(f"**Rückfrage:** {q['question']}")
+        st.markdown(f"**{'Rückfrage aus dem laufenden Lauf' if during_run else 'Rückfrage'}:** {q['question']}")
         if q.get("affects"):
             st.caption("Betrifft: " + ", ".join(q["affects"]))
         proposal = q.get("proposal_entry")
@@ -406,29 +531,59 @@ def message_question(q: dict, run: str, name: str) -> None:
             st.caption("Trage links deinen Namen ein, damit die Entscheidung dir zugeordnet wird.")
 
 
+def mission_editor(s: dict, name: str) -> None:
+    """Before the confirmation the human can change what the mission says."""
+    body = (s["dir"] / "mission.md").read_text(encoding="utf-8").split("---", 2)[-1]
+    sections = {}
+    for part in re.split(r"^## ", body, flags=re.MULTILINE)[1:]:
+        title, _, text = part.partition("\n")
+        sections[title.strip()] = text.strip()
+    with st.expander("Mission anpassen (vor der Bestätigung)"):
+        st.caption("Abnahmekriterien und Ergebnisse sind an die Prüfungen gebunden und nicht änderbar.")
+        for title, label in (("Goal", "Ziel"), ("Scope", "Im Umfang"), ("Out of scope", "Nicht im Umfang"), ("Rules", "Regeln für diesen Lauf (- ALWAYS: ... / - NEVER: ...)")):
+            current = sections.get(title, "")
+            text = st.text_area(label, value=current, key=f"edit_{s['run']}_{title}", height=90)
+            if text.strip() != current.strip() and st.button(f"{label.split(' (')[0]} speichern", key=f"save_{s['run']}_{title}"):
+                ok, out = harness("mission", "set", "--section", title, "--text", text, *(["--by", name] if name else []), run=s["run"])
+                st.rerun() if ok else st.error(out[-400:])
+
+
 def chat(s: dict, name: str) -> None:
     run, m, h = s["run"], s["mission"], s["handover"]
     with st.chat_message("user"):
-        st.markdown(m.get("request") or f"Alle Aufgaben des Use Case **{m.get('title', m.get('usecase'))}** ausführen.")
-        st.caption(f"Daten: {s['data_dir']} · Lauf {run}")
+        st.markdown(m.get("request") or f"Alle Aufgaben des Projekts **{m.get('title', m.get('usecase'))}** ausführen.")
+        st.caption(f"Daten: {s['data_dir']} · Projekt: {m.get('usecase')} · Lauf {run}")
 
     traps = [f for f in s["findings"] if f.get("phase") == "profile" and f["type"] not in ("known_decision", "footprint", "ambiguity")]
     decided = [q for q in s["questions"] if q["status"] == "decided"]
     assumed = [q for q in s["questions"] if q["status"] == "assumption"]
+    rules = m.get("rules") or {}
+    n_rules = len(rules.get("always", [])) + len(rules.get("never", []))
     with st.chat_message("assistant"):
-        st.markdown("So habe ich den Auftrag verstanden:")
-        for t in m.get("tasks", []):
-            st.markdown(f"- **{t['id']}** {t['task']}")
-        for q in decided:
-            st.markdown(f"<span class='muted'>Bereits entschieden {kb_link(q['decision'])}: {html.escape(q['question'])} → {html.escape(q['answer'])}</span>", unsafe_allow_html=True)
+        st.markdown(f"So habe ich den Auftrag verstanden: **{len(m.get('tasks', []))} Aufgabe(n)**, {len(traps)} Fallen in den Daten, "
+                    f"{len(decided)} frühere Entscheidung(en), {len(assumed)} Annahme(n), {n_rules} Projektregel(n).")
+        with st.expander("Aufgaben und Abnahmekriterien"):
+            for t in m.get("tasks", []):
+                st.markdown(f"**{t['id']}** {t['task']}  \n<span class='muted'>Abgenommen, wenn: {html.escape(t['acceptance'])}</span>", unsafe_allow_html=True)
+        if n_rules:
+            with st.expander(f"{n_rules} Projektregeln"):
+                for kind, label in (("always", "IMMER"), ("never", "NIE")):
+                    for rule in rules.get(kind, []):
+                        st.markdown(f"**{label}** {rule}")
+        if decided:
+            with st.expander(f"{len(decided)} frühere Entscheidungen, die nicht erneut gefragt werden"):
+                for q in decided:
+                    st.markdown(f"{kb_link(q['decision'])} {html.escape(q['question'])} → **{html.escape(q['answer'])}**", unsafe_allow_html=True)
         if traps:
-            with st.expander(f"{len(traps)} Fallen in den Daten gefunden"):
+            with st.expander(f"{len(traps)} Fallen in den Daten"):
                 st.dataframe([{"ID": f["id"], "Typ": f["type"], "Wo": f["where"], "Was": f["what"], "Datensätze": ", ".join(f.get("records", [])[:6])}
                               for f in traps], hide_index=True, use_container_width=True)
         if assumed:
             with st.expander(f"{len(assumed)} Annahmen, solange niemand anders entscheidet"):
                 for q in assumed:
                     st.markdown(f"**{q['assumption_id']}** {q['question']} → {q['answer']}")
+        if m.get("status") != "confirmed":
+            mission_editor(s, name)
 
     if m.get("status") != "confirmed":
         if s["open"]:
@@ -452,6 +607,12 @@ def chat(s: dict, name: str) -> None:
 
     with st.chat_message("user"):
         st.markdown(f"Mission bestätigt von **{m.get('confirmed_by')}**.")
+    for q in s["asked"]:
+        if q["status"] == "pending":
+            message_question(q, run, name, during_run=True)
+        else:
+            with st.chat_message("assistant"):
+                st.markdown(f"Im Lauf geklärt {kb_link(q['decision'])}: {html.escape(q['question'])}", unsafe_allow_html=True)
 
     if s["phase"] == "ready":
         with st.chat_message("assistant"):
@@ -463,8 +624,8 @@ def chat(s: dict, name: str) -> None:
         return
     if s["phase"] == "running":
         with st.chat_message("assistant"):
-            st.markdown("Ich arbeite die Mission ab. Rechts siehst du, wo der Harness gerade ist.")
-            with st.expander("Mitschrift"):
+            st.markdown("Ich arbeite die Mission ab. Rechts siehst du jeden Schritt. Wenn mir etwas unklar ist, frage ich hier nach.")
+            with st.expander("Mitschrift des Agenten"):
                 log = (s["dir"] / "agent.log").read_text(encoding="utf-8", errors="replace") if (s["dir"] / "agent.log").is_file() else ""
                 st.code(log[-5000:] or "noch leer")
         return
@@ -484,20 +645,27 @@ def chat(s: dict, name: str) -> None:
                 message_result(r, h)
 
     color, summary = STATUS_COLOR.get(h["status"], "blue"), h["summary"]
+    used = {a for r in h["results"] for a in r.get("assumptions", [])}
     with st.chat_message("assistant"):
         text = {"PASSED": "Alle Prüfungen bestanden.", "REVIEW": "Einzelne Ergebnisse brauchen einen Menschen, bevor sie verwendet werden.",
                 "FAILED": "Diese Ergebnisse nicht verwenden."}[h["status"]]
-        st.markdown(f"{badge(color, h['status'])} &nbsp; {text} {summary['items']} Ergebnisse: {summary['verified']} geprüft, "
-                    f"{summary['assumption']} geprüft unter einer offengelegten Annahme, {summary['problem']} mit Problem.", unsafe_allow_html=True)
+        st.markdown(f"{badge(color, h['status'])} &nbsp; {text} {summary['items']} Ergebnisse, {summary['problem']} mit Problem.", unsafe_allow_html=True)
         if h["open_points"]:
             with st.expander(f"{len(h['open_points'])} offene Punkte"):
                 st.dataframe([{"Art": p["kind"], "Bezug": p["ref"], "Was": p["text"]} for p in h["open_points"]], hide_index=True, use_container_width=True)
+        shown = [a for a in h["assumptions"] if a["id"] in used]
+        if shown:
+            with st.expander(f"{len(shown)} Annahmen, auf denen Ergebnisse beruhen"):
+                for a in shown:
+                    st.markdown(f"**{a['id']}** {a['text']}")
         with st.expander("Was geprüft ist und was nicht"):
             for v in h["verified"]:
                 st.markdown(f"{'✓' if v['ok'] else '✗'} **{v['check']}** <span class='muted'>{html.escape(v['detail'])}</span>", unsafe_allow_html=True)
             st.markdown("Nicht geprüft:")
             for n in h["not_verified"]:
                 st.markdown(f"- {n}")
+        with st.expander(f"Verlauf: alle {len(s['trace'])} Schritte dieses Laufs"):
+            trajectory(s, height=None)
         st.markdown(usage_html(usage_of(s)), unsafe_allow_html=True)
         st.write("")
         a, b, c, d = st.columns([2, 1.3, 1.3, 2])
@@ -519,24 +687,47 @@ def new_chat() -> None:
         st.markdown("Worauf soll ich arbeiten? Wähle den Ordner mit den Daten und stelle unten deine Frage.")
         folders = data_folders()
         choice = st.selectbox("Datenordner", folders + ["Anderer Ordner ..."], key="folder_choice")
-        folder = st.text_input("Pfad zum Ordner mit CSV-Dateien", key="folder_path", placeholder="/pfad/zum/ordner") if choice == "Anderer Ordner ..." else choice
-        st.session_state["data_dir"] = folder
+        folder = st.text_input("Pfad zum Ordner mit CSV-Dateien", key="folder_path", placeholder="/pfad/zum/ordner").strip() if choice == "Anderer Ordner ..." else choice
+        st.session_state["data_dir"] = folder if folder and (ROOT / folder).is_dir() else ""
         if folder and not (ROOT / folder).is_dir():
             st.warning("Diesen Ordner gibt es nicht.")
-        usecase = usecase_for(folder) if folder else None
-        if usecase:
-            cfg = configs()[usecase]
-            st.caption(f"Für diesen Ordner gibt es eine Konfiguration: {usecase} · {cfg.get('title', '')} (Rückfragen, Annahmen und Fallen-Prüfungen sind hinterlegt).")
-            if st.button(f"Alle Aufgaben von {usecase} ausführen"):
-                ok, out = harness("mission", "draft", usecase)
+            return
+        if not folder:
+            return
+        project, how = project_for(folder)
+        if project:
+            cfg = configs()[project]
+            asks = sum(1 for p in cfg.get("decision_points") or [] if p.get("blocking", True))
+            rules = cfg.get("rules") or {}
+            st.markdown(f"Projekt **{project}** · {cfg.get('title', '')} <span class='muted'>(erkannt über {how})</span>  \n"
+                        f"<span class='muted'>{len(cfg.get('tasks') or {})} Aufgaben · {asks} Rückfragen · {len(cfg.get('decision_points') or []) - asks} Annahmen · "
+                        f"{len(rules.get('always', [])) + len(rules.get('never', []))} Regeln</span>", unsafe_allow_html=True)
+            a, b = st.columns(2)
+            if (cfg.get("tasks") or {}) and a.button(f"Alle Aufgaben von {project} ausführen"):
+                ok, out = harness("mission", "draft", project, "--data", folder)
                 go(run=(RUNS / ".current").read_text().strip()) if ok else st.error(out[-500:])
-        elif folder:
-            st.caption("Ordner ohne Konfiguration: Der Harness prüft die Daten generisch (Duplikate, Lücken, Formate, Personendaten, Injections).")
+            if b.button("Projekt ansehen und bearbeiten"):
+                go(view="projekt", project=project)
+        else:
+            st.markdown("Für diesen Ordner gibt es noch kein Projekt. <span class='muted'>Ohne Projekt prüft der Harness die Daten generisch "
+                        "und stellt keine fachlichen Rückfragen.</span>", unsafe_allow_html=True)
+            if st.button("Projekt für diesen Ordner anlegen", type="primary"):
+                ok, out = harness("project", "init", "--data", folder)
+                if ok:
+                    go(view="projekt", project=project_for(folder)[0] or "")
+                st.error(out[-500:])
+
+
+# ---------------------------------------------------------------- pages: knowledge and projects
+
+def back_link() -> None:
+    query = "&".join(f"{k}={v}" for k, v in {"run": param("run"), "user": param("user")}.items() if v)
+    st.markdown(f'<a class="kb" href="?{query}" target="_self">← zurück zum Chat</a>', unsafe_allow_html=True)
 
 
 def page_knowledge(name: str) -> None:
     selected = param("entry")
-    st.markdown(f'<a class="kb" href="?{"&".join(f"{k}={v}" for k, v in {"run": param("run"), "user": param("user")}.items() if v)}" target="_self">← zurück zum Chat</a>', unsafe_allow_html=True)
+    back_link()
     st.markdown("## Wissen")
     st.caption(f"{knowledge.KNOWLEDGE_DIR}/decisions.md · eine Entscheidung je unklarem Punkt. Nur bestätigte Einträge werden angewandt.")
     entries = knowledge.load("decisions") + knowledge.load("learnings")
@@ -557,6 +748,101 @@ def page_knowledge(name: str) -> None:
                 st.rerun() if ok else st.error(out.splitlines()[0])
 
 
+def page_projects() -> None:
+    """The definition of a project: goal, rules, unclear points, trap checks. Viewable and editable."""
+    back_link()
+    st.markdown("## Projekte")
+    st.caption("Ein Projekt ist eine Datei `usecases/<id>.yaml`. Sie ist das Einzige, was sich je Use Case ändert: Ziel, Regeln, "
+               "unklare Punkte und die Fallen-Prüfungen. Der Kern bleibt gleich.")
+    cfgs = configs()
+    with st.expander("Neues Projekt aus einem Datenordner anlegen", expanded=not cfgs):
+        folder = st.text_input("Pfad zum Ordner mit CSV-Dateien", key="init_folder")
+        new_id = st.text_input("Kurzname (optional)", key="init_name")
+        if st.button("Projekt anlegen", disabled=not folder):
+            ok, out = harness("project", "init", "--data", folder, *(["--name", new_id] if new_id else []))
+            if ok:
+                go(project=new_id or project_for(folder)[0] or "")
+            st.error(out[-500:])
+    if not cfgs:
+        return
+    ids = list(cfgs)
+    pid = st.selectbox("Projekt", ids, index=ids.index(param("project")) if param("project") in ids else 0,
+                       format_func=lambda i: f"{i} · {cfgs[i].get('title', '')}")
+    cfg = cfgs[pid]
+    st.caption(f"Datei: usecases/{pid}.yaml · Daten: {cfg.get('data_dir', '')}")
+
+    def lines(value) -> str:
+        return "\n".join(str(v) for v in (value or []))
+
+    rules = cfg.get("rules") or {}
+    fields = [("title", "Titel", cfg.get("title", ""), False), ("goal", "Ziel", " ".join(str(cfg.get("goal", "")).split()), True),
+              ("rules.always", "Regeln: der Agent muss IMMER (eine Regel je Zeile)", lines(rules.get("always")), True),
+              ("rules.never", "Regeln: der Agent darf NIE (eine Regel je Zeile)", lines(rules.get("never")), True),
+              ("risk.forbidden_phrases", "Verbotene Formulierungen in Ausgaben, vom Code erzwungen (ein Muster je Zeile)", lines((cfg.get("risk") or {}).get("forbidden_phrases")), True),
+              ("scope", "Im Umfang (ein Punkt je Zeile)", lines(cfg.get("scope")), True),
+              ("out_of_scope", "Nicht im Umfang (ein Punkt je Zeile)", lines(cfg.get("out_of_scope")), True)]
+    st.markdown("### Ziel und Regeln")
+    changed = []
+    for field, label, current, multi in fields:
+        text = st.text_area(label, value=current, key=f"p_{pid}_{field}", height=100) if multi else st.text_input(label, value=current, key=f"p_{pid}_{field}")
+        if text.strip() != current.strip():
+            changed.append((field, text))
+    if st.button("Änderungen speichern", type="primary", disabled=not changed):
+        errors = [out for field, text in changed for ok, out in [harness("project", "set", pid, "--field", field, "--text", text)] if not ok]
+        st.rerun() if not errors else st.error("\n".join(e[-300:] for e in errors))
+    st.caption("Regeln gelten ab der nächsten Mission. Sie stehen dann in der Mission, die der Agent liest und die du bestätigst.")
+
+    points = cfg.get("decision_points") or []
+    st.markdown(f"### Unklare Punkte: {len(points)}")
+    st.caption("„Fragen“ hält den Lauf vor dem Start an, bis ein Mensch entschieden hat. „Annehmen“ nutzt den Standard und weist ihn im Ergebnis aus.")
+    for p in points:
+        with st.container(border=True):
+            mode = badge("yellow", "FRAGEN") if p.get("blocking", True) else badge("blue", "ANNEHMEN")
+            left, right = st.columns([8, 1])
+            left.markdown(f"{mode} &nbsp; `{p['key']}`  \n{html.escape(p.get('question', ''))}"
+                          + (f"  \n<span class='muted'>Standard: {html.escape(str(p.get('default')))}</span>" if p.get("default") else "")
+                          + (f"  \n<span class='muted'>Optionen: {html.escape(' / '.join(map(str, p['options'])))}</span>" if p.get("options") else ""),
+                          unsafe_allow_html=True)
+            if right.button("Entfernen", key=f"rm_{pid}_{p['key']}"):
+                ok, out = harness("project", "set", pid, "--remove-decision-point", p["key"])
+                st.rerun() if ok else st.error(out[-300:])
+    with st.expander("Unklaren Punkt hinzufügen"):
+        key = st.text_input("Schlüssel", value=f"{pid}.", key=f"dp_key_{pid}", help="<projekt>.<thema>.<detail>, z. B. uc1.market.definition")
+        question = st.text_input("Frage", key=f"dp_q_{pid}")
+        options = st.text_area("Optionen (eine je Zeile, optional)", key=f"dp_o_{pid}", height=80)
+        mode = st.radio("Modus", ["Fragen", "Annehmen"], horizontal=True, key=f"dp_m_{pid}")
+        default = st.text_input("Standard-Annahme", key=f"dp_d_{pid}") if mode == "Annehmen" else ""
+        match = st.text_input("Gilt für Anfragen, die dieses Wort enthalten (optional)", key=f"dp_t_{pid}")
+        if st.button("Hinzufügen", disabled=not (key and question and (mode == "Fragen" or default))):
+            point = {"key": key, "question": question, "blocking": mode == "Fragen", "options": [o.strip() for o in options.splitlines() if o.strip()]}
+            if default:
+                point["default"] = default
+            if match:
+                point.update(term=match, match=re.escape(match))
+            ok, out = harness("project", "set", pid, "--decision-point", json.dumps(point, ensure_ascii=False))
+            st.rerun() if ok else st.error(out[-300:])
+
+    tasks = cfg.get("tasks") or {}
+    with st.expander(f"Aufgaben und ihre Prüfregeln: {len(tasks)}"):
+        if not tasks:
+            st.caption("Keine festen Aufgaben. Das Projekt wird mit freien Anfragen im Chat benutzt.")
+        for tid, t in tasks.items():
+            t = t or {}
+            st.markdown(f"**{tid}** {t.get('deliverable', '')}  \n<span class='muted'>Pflichtfelder: {', '.join(t.get('required_fields', []))}"
+                        f"{' · Zahl muss aus der Abfrage stammen' if t.get('verify_value') else ''}"
+                        f"{' · Labels werden gegen eine Referenz geprüft' if t.get('allowed_labels_sql') else ''}"
+                        f"{' · Zitate werden im Datensatz gesucht' if t.get('quote_source_sql') else ''}</span>", unsafe_allow_html=True)
+    profile = cfg.get("profile") or {}
+    with st.expander(f"Fallen-Prüfungen: {len(profile.get('relations', []))} Beziehungen, {len(profile.get('conflicts', []))} Definitionstabellen, {len(profile.get('checks', []))} eigene Prüfungen"):
+        st.caption("Zusätzlich prüft der Harness jede Tabelle automatisch auf Duplikate, Lücken, Datumsformate, Schreibvarianten, Personendaten und Injections.")
+        for rel in profile.get("relations", []):
+            st.markdown(f"- Beziehung: `{rel['from']}` → `{rel['to']}` (verwaiste Datensätze)")
+        for con in profile.get("conflicts", []):
+            st.markdown(f"- Widersprüche in `{con['table']}`: gleicher Wert in `{con['group_by']}` mit unterschiedlichem `{con['value']}`")
+        for chk in profile.get("checks", []):
+            st.markdown(f"- `{chk['id']}` ({chk.get('type')}): {chk.get('what', '').replace('{n}', 'n')}")
+
+
 # ---------------------------------------------------------------- app
 
 st.set_page_config(page_title="Agent Harness", page_icon="A", layout="wide", initial_sidebar_state="expanded")
@@ -568,7 +854,9 @@ with st.sidebar:
     st.markdown("### Agent Harness")
     if st.button("＋ Neuer Chat", use_container_width=True):
         go(run=None, view=None, entry=None)
-    if st.button("Wissen", use_container_width=True):
+    if st.button("Projekte: Ziel, Regeln, Rückfragen", use_container_width=True):
+        go(view="projekt", entry=None)
+    if st.button("Wissen: Entscheidungen", use_container_width=True):
         go(view="wissen", entry=None)
     user = st.text_input("Dein Name", value=param("user"), help="Steht als Entscheider und Bestätigender in Wissen und Mission.").strip()
     if user != param("user"):
@@ -600,6 +888,9 @@ with st.sidebar:
 
 if param("view") == "wissen":
     page_knowledge(user)
+    st.stop()
+if param("view") == "projekt":
+    page_projects()
     st.stop()
 
 if current:

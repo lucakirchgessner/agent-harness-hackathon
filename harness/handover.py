@@ -8,9 +8,11 @@ The status comes from the checks, never from the model:
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import Path
 
 from . import cost, knowledge, modules
+from . import mission as mission_module
 from .core import (ROOT, Ctx, as_list, finding, load_findings, load_result_items, now, read_json,
                    read_jsonl, replace_findings, write_json)
 from .risk import sanitize
@@ -18,6 +20,16 @@ from .risk import sanitize
 TEMPLATE = Path(__file__).parent / "templates" / "handover.md"
 COMPACT_ABOVE = 25      # tasks with more items are shown as a table
 TRAP_TYPES_HIDDEN = {"known_decision", "footprint"}
+# per-result checks: id -> (module that runs it, finding types that mean "failed")
+RESULT_CHECKS = {
+    "required_fields": ("data_quality", ("missing_field",)),
+    "evidence_reproduced": ("data_quality", ("evidence_mismatch", "missing_evidence")),
+    "value_in_evidence": ("data_quality", ("value_not_in_evidence",)),
+    "labels_allowed": ("data_quality", ("invalid_label",)),
+    "quote_found": ("data_quality", ("quote_not_found",)),
+    "decisions_cited": ("knowledge", ("decision_not_cited", "unknown_decision")),
+    "output_scan": ("risk", ("pii", "injection", "commitment")),
+}
 
 
 def _clean(value):
@@ -43,6 +55,45 @@ def run_checks(ctx: Ctx) -> list[dict]:
     return replace_findings(ctx.run_dir, "check", found)
 
 
+def result_checks(item: dict, tcfg: dict, high: list[dict], crashed: set[str], affected: set[str]) -> list[dict]:
+    """Which checks applied to one result item and whether it passed them. Only code decides this."""
+    iid = str(item["id"])
+    mine = [f for f in high if f.get("item") == iid]
+    unknown = any(f["type"] == "unknown_item" for f in mine)       # not an expected item: its content was not checked
+    evidence = [str(e) for e in as_list(item.get("evidence"))]
+    refs = [str(r) for r in as_list(item.get("knowledge_refs")) + as_list(item.get("assumptions")) if re.fullmatch(r"[DA]-\d+", str(r))]
+    applies = {
+        "required_fields": bool(tcfg.get("required_fields")) and not unknown,
+        "evidence_reproduced": bool(evidence) and not unknown,
+        "value_in_evidence": bool(tcfg.get("verify_value")) and item.get("value") not in (None, "") and not unknown,
+        "labels_allowed": bool(tcfg.get("allowed_labels_sql")) and bool(as_list(item.get("labels"))) and not unknown,
+        "quote_found": bool(tcfg.get("quote_source_sql")) and bool(as_list(item.get("quote"))) and not unknown,
+        "decisions_cited": bool(refs) or iid in affected,
+        "output_scan": True,
+    }
+    passed = {
+        "required_fields": "All required fields are filled: " + ", ".join(tcfg.get("required_fields") or []) + ".",
+        "evidence_reproduced": f"{', '.join(evidence)} re-run with an identical result.",
+        "value_in_evidence": f"The value {item.get('value')!r} is a cell of the cited evidence.",
+        "labels_allowed": "Every label is allowed for this item.",
+        "quote_found": "The quote occurs in the source record.",
+        "decisions_cited": ("Cites " + ", ".join(refs) + "; all are valid for this mission.") if refs else "No decision or assumption of the mission is missing.",
+        "output_scan": "No personal data, injected instructions or forbidden commitments.",
+    }
+    out = []
+    for check, (module, types) in RESULT_CHECKS.items():
+        if not applies[check]:
+            continue
+        failed = [f for f in mine if f["type"] in types and (check != "output_scan" or f["problem"] == 4)]
+        if f"harness.{module}" in crashed:
+            out.append({"check": check, "ok": False, "detail": "The check crashed, so this is not verified."})
+        elif failed:
+            out.append({"check": check, "ok": False, "detail": " ".join(f["what"] for f in failed)})
+        else:
+            out.append({"check": check, "ok": True, "detail": passed[check]})
+    return out
+
+
 def build(ctx: Ctx) -> dict:
     checks = run_checks(ctx)
     findings = load_findings(ctx.run_dir)
@@ -64,6 +115,8 @@ def build(ctx: Ctx) -> dict:
     assumed_items = {i for a in assumptions for i in a["affects"]}
     texts = {task: {i["id"]: i["text"] for i in ctx.items(task)} for task in tasks_cfg}
     bad_evidence = {f["item"] for f in high if f["type"] in ("evidence_mismatch", "missing_evidence")}
+    crashed = {f["where"] for f in checks if f["type"] == "check_error"}
+    affected = {i for q in questions if q["status"] in ("decided", "assumption") for i in q.get("affects", [])}
 
     results = []
     for item in items:
@@ -83,6 +136,7 @@ def build(ctx: Ctx) -> dict:
             "how": as_list(item.get("how")), "evidence": as_list(item.get("evidence")),
             "knowledge_refs": as_list(item.get("knowledge_refs")), "assumptions": own,
             "open_points": as_list(item.get("open_points")), "problems": problems_by_item.get(iid, []),
+            "checks": result_checks(item, tasks_cfg.get(task) or {}, high, crashed, affected),
         }))
 
     criteria = []
@@ -108,7 +162,11 @@ def build(ctx: Ctx) -> dict:
     new_decisions = [e for e in all_decisions.values() if e.get("run") == ctx.run_dir.name]
     proposals = knowledge.in_scope(ctx.usecase, status="proposed") + knowledge.in_scope(ctx.usecase, status="proposed", kind="learnings")
 
+    asked = mission_module.run_questions(ctx.run_dir, save=True)        # what the agent asked while working
     open_points = [{"kind": "question", "ref": q["key"], "text": q["question"]} for q in questions if q["status"] == "open"]
+    open_points += [{"kind": "question asked during the run", "ref": q["key"],
+                     "text": q["question"] + (f" (affects {', '.join(q['affects'])})" if q.get("affects") else "")}
+                    for q in asked if q["status"] == "pending"]
     open_points += [{"kind": "run", "ref": f["id"], "text": f["what"]} for f in high if not f.get("item")]
     open_points += [{"kind": "item needs review", "ref": r["id"], "text": "; ".join(r["problems"])} for r in results if r["status"] == "problem"]
     open_points += [{"kind": "open point", "ref": r["id"], "text": p} for r in results for p in r["open_points"]]
@@ -161,10 +219,12 @@ def build(ctx: Ctx) -> dict:
         "run": ctx.run_dir.name, "usecase": ctx.usecase, "title": mission.get("title", ctx.usecase),
         "request": _clean(mission.get("request")), "data_dir": mission.get("data_dir") or ctx.config.get("data_dir"),
         "generated_at": now(), "status": status, "summary": {**summary, "items": len(results)},
-        "mission": {k: mission.get(k) for k in ("goal", "status", "confirmed_by", "confirmed_at", "hash")} | {"hash_valid": mission_ok},
+        "mission": {k: mission.get(k) for k in ("goal", "status", "confirmed_by", "confirmed_at", "hash")}
+                   | {"hash_valid": mission_ok, "edits": mission.get("edits", []),
+                      "rules": mission.get("rules") or mission_module.normal_rules(ctx.config.get("rules"))},
         "criteria": criteria,
         "blocking_questions": [q for q in questions if q["status"] == "open"],
-        "questions": questions, "results": results, "assumptions": assumptions,
+        "questions": questions, "run_questions": _clean(asked), "results": results, "assumptions": assumptions,
         "decisions_applied": decisions_applied, "new_decisions": new_decisions,
         "traps": [f for f in findings if f.get("phase") == "profile" and f["type"] not in TRAP_TYPES_HIDDEN],
         "check_findings": checks, "open_points": _clean(open_points),
@@ -201,6 +261,8 @@ def _result_block(r: dict) -> str:
         lines.append("- How: " + " → ".join(map(str, r["how"])))
     refs = [("Evidence", r["evidence"]), ("Decisions", r["knowledge_refs"]), ("Assumptions", r["assumptions"])]
     lines += [f"- {label}: {', '.join(map(str, v))}" for label, v in refs if v]
+    if r.get("checks"):
+        lines.append("- Checks: " + ", ".join(f"{c['check']} {'ok' if c['ok'] else 'FAILED'}" for c in r["checks"]))
     lines += [f"- Open point: {p}" for p in r["open_points"]]
     lines += [f"- PROBLEM: {p}" for p in r["problems"]]
     return "\n".join(lines)
@@ -215,6 +277,11 @@ def render(h: dict) -> str:
     mission = (f"{m['goal']}\n\n- Data: `{h.get('data_dir')}`\n- Mission status: {m['status']}, confirmed by {m['confirmed_by'] or 'nobody'}"
                f" at {m['confirmed_at'] or '-'}\n- Mission hash valid: {'yes' if m['hash_valid'] else 'NO'}"
                f"\n- Full mission: `runs/{h['run']}/mission.md`")
+    rules = m.get("rules") or {}
+    if rules.get("always") or rules.get("never"):
+        mission += "\n- Project rules: " + "; ".join([f"ALWAYS {r}" for r in rules.get("always", [])] + [f"NEVER {r}" for r in rules.get("never", [])])
+    if m.get("edits"):
+        mission += "\n- Changed by a human before confirmation: " + ", ".join(f"{e['section']} ({e.get('by') or 'unnamed'})" for e in m["edits"])
     criteria = _table(["ID", "Task", "Accepted when", "Deliverable", "Status"],
                       [[c["id"], c["task"], c["acceptance"], f"{c['produced']} of {c['items']} item(s)", f"**{c['status']}**"] for c in h["criteria"]])
     blocks = []

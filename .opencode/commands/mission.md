@@ -17,3 +17,5 @@ Continue from step 2:
 4. After my answers: store each with `knowledge add`, then run `mission confirm`. I approve these commands.
    If you can not get an answer or an approval, stop and tell me exactly what I have to do.
 5. Then work through all tasks, write `result.json`, run `python3 harness.py handover` and report the status.
+   The rules in the mission's "Rules" section are binding. If something unclear comes up that the mission does not cover,
+   ask me with `python3 harness.py ask` instead of choosing yourself.
