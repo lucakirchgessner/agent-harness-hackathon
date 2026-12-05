@@ -209,3 +209,21 @@ hash:
 | 5 | `usecases/uc2.yaml`, full UC2 run | runs without code changes |
 | 6 | Knowledge demo: UC1 twice | run 2 does not ask again and cites the decision |
 | 7 | Reconcile formats with the Streamlit UI | UI shows a real run |
+
+## 9. As built (2026-12-05)
+
+The prototype follows this document. Where it differs, this is why:
+
+| Topic | Planned above | Built | Why |
+|---|---|---|---|
+| OpenCode syntax | `permission`, `agent`, `execute.after` | OpenCode 2.4.5: `permissions` as a rule list (`action`, `resource`, `effect`, last match wins), `agents`, plugin hooks `ctx.tool.hook("execute.before")` | verified against the installed version and opencode.ai/docs |
+| Output scan | after the write, then block | before the write: the plugin scans the content and refuses the tool call | blocked content never reaches the disk |
+| Agent writes | `runs/**` | only `runs/*/result*.json` | mission, evidence and handover must not be editable by the agent |
+| `grep`, `glob`, web, subagents | deny on `data/**` | denied completely (deny everything, then a short allow list) | a `grep` rule matches the pattern, not the path, so it can not be limited to a folder |
+| `profile` | separate step after `mission draft` | `mission draft` runs it; `profile` re-runs it | the mission needs the findings to list the unclear points |
+| `/mission` | agent calls `mission draft` | the command runs `mission draft` itself and hands the output to the agent | the first step no longer depends on the model |
+| Human approval | `ask` permission | `ask` works in the interactive TUI; `opencode run` rejects it automatically | a non-interactive run stops at the confirmation and says what the human must do |
+| Handover status | PASSED or FAILED | PASSED, REVIEW (single items need a human), FAILED (mission invalid, deliverable missing, check crashed) | independent items stay usable when one item fails |
+| Extra files | - | `runs/<run>/mission.json` (machine-readable mission for the UI), `runs/<run>/cost.json`, `runs/.current` | see [docs/file-formats.md](../docs/file-formats.md) |
+| Mission scope | task catalog with parameters from a free-text request (problem-1-mission.md) | the mission is the whole use case from `usecases/<uc>.yaml` | team decision 2: one use case = one mission |
+| UC3 | `usecases/uc3.yaml` | not built | time; the core needs no change for it |

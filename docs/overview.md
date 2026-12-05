@@ -62,10 +62,10 @@ results cite it.
 
 | | Lines | Changes per use case |
 |---|---|---|
-| Core: `harness.py` + `harness/*.py` | about 1,600 | never |
+| Core: `harness.py` + `harness/*.py` | about 1,800 | never |
 | Rules and guardrails: `AGENTS.md`, `opencode.jsonc`, plugin, `/mission` | about 200 | never |
-| `usecases/uc1.yaml` (Sales KPIs) | about 170 | this file is the use case |
-| `usecases/uc2.yaml` (Workshop reports) | about 150 | this file is the use case |
+| `usecases/uc1.yaml` (Sales KPIs) | 165 | this file is the use case |
+| `usecases/uc2.yaml` (Workshop reports) | 148 | this file is the use case |
 
 The code contains no `if usecase == ...`. A use case file holds: the tasks and how their results are
 verified, the unclear points (blocking or with a default assumption), and the trap checks the generic
@@ -77,6 +77,19 @@ profiler can not guess (relations, conflicting definitions, a few SQL checks).
 2. Copy `usecases/uc1.yaml`, change title, goal, tasks and decision points.
 3. Run `/mission <name>`. The generic profiler already reports duplicates, missing values, date
    formats, spelling variants, personal data and injections without any configuration.
+
+## What the test runs showed
+
+Real runs through OpenCode with `deepseek/deepseek-v4.1-flash-1017` via OpenRouter. The decisions in these
+runs are test decisions kept outside the repository, so the knowledge base in the repo starts empty.
+
+| Run | Result | Checked by code | Model cost |
+|---|---|---|---|
+| `runs/uc1-20261205-164434` (UC1, first run) | PASSED, 12 items | 5 questions asked before any query; 10 of 10 values are cells of their evidence query; 25 queries re-run identically | 0.04 USD |
+| `runs/uc2-20261205-170220` (UC2, same code) | PASSED, 188 items | 185 reports labelled with codes valid at the report date; 185 quotes found in their report; no personal data in any output | 0.14 USD |
+| `runs/uc1-20261205-171310` (UC1, second run) | see its handover | 0 questions asked: all five points `DECIDED D-001` to `D-005` from the first run | see its handover |
+
+The UC1 values match the team's own cross-check in `reference/` for the readings that were decided.
 
 ## Demo script
 

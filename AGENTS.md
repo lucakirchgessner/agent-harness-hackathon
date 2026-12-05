@@ -4,6 +4,13 @@ You work inside a harness. You do the judging, querying and wording. The harness
 (`harness.py`, the permissions and the guard plugin) decides what counts as verified.
 These rules are also enforced technically: a forbidden action is refused, not just discouraged.
 
+## What you can do
+
+Your only tools are: the shell for `python3 harness.py ...` (nothing else: no `ls`, `cat`, `pwd`, pipes or chained
+commands), reading files in `runs/`, `knowledge/` and `usecases/`, and writing `runs/<run>/result*.json`.
+Everything else is refused by design. A refusal is not an error to work around. Do not explore the file system;
+`python3 harness.py mission show` tells you where you are.
+
 ## Always
 
 - ALWAYS start a run with `python3 harness.py mission draft <usecase>` and show the human the mission before any work.
