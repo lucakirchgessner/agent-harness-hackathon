@@ -10,7 +10,16 @@ A thin, use-case-agnostic harness: OpenCode is the agent, `harness.py` is the de
 OpenCode permissions and a small plugin enforce the guardrails. Start with
 [docs/overview.md](docs/overview.md) (five minutes), details in [concepts/architecture.md](concepts/architecture.md).
 
-**Start in one step** (after "Download ZIP" or `git clone`):
+**Let an agent install it:** give your coding agent (Claude Code, Codex, Cursor ...) this prompt. The steps,
+checks and troubleshooting are in [INSTALL.md](INSTALL.md).
+
+```text
+Clone https://github.com/lucakirchgessner/agent-harness-hackathon, read INSTALL.md in the repository root
+and follow it step by step. Stop and ask me where the guide says to ask the human.
+```
+
+**Or start it yourself in one step** (after "Download ZIP" or `git clone`; until the pull request is merged
+the code is on the branch `prototype`):
 
 | System | How |
 |---|---|
