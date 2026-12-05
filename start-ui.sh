@@ -20,5 +20,5 @@ command -v opencode >/dev/null 2>&1 || echo "Note: OpenCode is not installed (np
 [ -f .env ] || echo "Note: no .env yet. Enter the OpenRouter key in the UI under 'Einrichtung'."
 
 echo "Agent Harness UI: http://localhost:$PORT   (stop with Ctrl+C)"
-( sleep 3; .venv/bin/python -m webbrowser "http://localhost:$PORT" >/dev/null 2>&1 ) &
+[ -n "$HARNESS_UI_NO_BROWSER" ] || ( sleep 3; .venv/bin/python -m webbrowser "http://localhost:$PORT" >/dev/null 2>&1 ) &
 exec .venv/bin/python -m streamlit run frontend/app.py --server.headless true --server.port "$PORT" --browser.gatherUsageStats false

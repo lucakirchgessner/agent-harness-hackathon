@@ -32,6 +32,11 @@ python3 harness.py handover                                          # re-run th
 
 `--run <run>` in front of the command addresses a run other than the current one.
 
+The UI in `frontend/app.py` does exactly this. To run the agent for a confirmed mission it starts
+`opencode run --standalone --agent harness "<message>"` with `HARNESS_RUN=<run>` in the environment, writes the
+agent's transcript to `runs/<run>/agent.log` and its process ID to `runs/<run>/agent.pid` (both not committed),
+and follows `trace.jsonl` for the live progress.
+
 ## `runs/<run>/mission.json`
 
 ```json
