@@ -54,9 +54,10 @@ class Harness(unittest.TestCase):
         return {(f["type"], f.get("item")) for f in findings if f["phase"] == "check"}
 
 
-UC1_KEYS = ["uc1.sales_units.definition", "uc1.market.definition", "uc1.revenue.definition",
-            "uc1.fiscal_year.definition", "uc1.plan.version"]
-UC2_KEYS = ["uc2.warranty.market_c", "uc2.drivetrain.source", "uc2.d_ele_02.severity", "uc2.d_eng_02.severity"]
+UC1_KEYS = ["uc1.sales_units.definition", "uc1.fiscal_year.definition", "uc1.plan.version",
+            "uc1.internal_vehicles.handling"]
+UC2_KEYS = ["uc2.warranty.market_c", "uc2.drivetrain.source", "uc2.d_ele_02.severity", "uc2.d_eng_02.severity",
+            "uc2.no_fault_found.coding", "uc2.injection.classification"]
 
 
 class Problem1Mission(Harness):

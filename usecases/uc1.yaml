@@ -38,65 +38,136 @@ tasks:
 # blocking: true  -> the human must answer before the mission can be confirmed
 # blocking: false -> the default is used and shown as an assumption in the handover
 decision_points:
-  - key: uc1.sales_units.definition
+  # modes and defaults follow defaults/Defaults UC1 (team): ask = blocking, assume = default shown as assumption
+  - key: uc1.sales_units.definition            # D01, ask
     term: sell
-    match: '\bsell\b|\bsold\b'
     question: What does "sell / sold" mean when a question does not name the KPI?
     options:
-      - "K01: invoiced units, net of credit notes (Controlling handbook v3)"
+      - "K01: invoiced units, net of credit notes (Controlling handbook v3) - team default (defaults D01)"
       - "K02: ordered units, cancellations removed (Sales steering slide deck 2026)"
       - "K03: retail registrations to end customers (Market reporting guideline)"
+    affects: [Q01, Q05, Q09]
     blocking: true
-  - key: uc1.market.definition
+  - key: uc1.market.definition                 # D03, assume
     term: Market
-    match: 'Market [A-Z]\b|all markets|dealer'
     question: Which market does a transaction belong to when a dealer changed market (K07 vs K08)?
-    blocking: true
-  - key: uc1.revenue.definition
+    affects: [Q03, Q04, Q06]
+    blocking: false
+    default: "Market of the dealer at the time of the transaction (K07); dealer B07 counts for Market B until 2026-06-30 and for Market C from 2026-07-01."
+  - key: uc1.revenue.definition                # D02, assume
     term: revenue
-    match: 'revenue'
     question: Which FX rate converts revenue to EUR (K05 monthly average vs K06 budget rate)?
-    blocking: true
-  - key: uc1.fiscal_year.definition
+    affects: [Q06]
+    blocking: false
+    default: "Actuals are converted at the monthly average rate (K05); plan comparisons use the budget rate (K06)."
+  - key: uc1.fiscal_year.definition            # D04, ask
     term: fiscal year
-    match: 'fiscal'
     question: When does the fiscal year start?
     options:
-      - "Calendar year, starts 1 January (K01 remark, Controlling handbook v3 2025)"
+      - "Calendar year, starts 1 January (K01 remark, Controlling handbook v3 2025) - team default (defaults D04)"
       - "Starts 1 April (K09, Old planning template 2024)"
+    affects: [Q07]
     blocking: true
-  - key: uc1.plan.version
+  - key: uc1.plan.version                      # P01, ask
     term: plan
     match: '\bplan\b'
     question: Which plan version is the reference for plan comparisons?
-    options: ["Budget 2026", "Forecast 06/2026"]
+    options: ["Budget 2026 - team default (defaults P01)", "Forecast 06/2026"]
     blocking: true
-  - key: uc1.ytd.cutoff
+  - key: uc1.internal_vehicles.handling        # F01, ask
+    term: internal and demo vehicles
+    question: Do internal (company) and demo vehicles count as sales?
+    options:
+      - "Neither demo nor internal vehicles count as sales - team default (defaults F01)"
+      - "Internal vehicles do not count (K11), demo vehicles count"
+    blocking: true
+  - key: uc1.ytd.cutoff                        # T01, assume
     term: YTD
     match: 'YTD|year-to-date|\bin 2026\b'
     question: Up to which date do "year to date" and "in 2026" run?
     blocking: false
-    default: Up to the last month that has invoice data; the month is stated in the answer.
-  - key: uc1.duplicates.handling
+    default: "YTD runs from 1 January to the last completed month (October 2026)."
+  - key: uc1.order_intake.definition           # D05, assume
+    term: order intake
+    question: Is order intake counted gross or net of cancellations (K04 does not say)?
+    affects: [Q02, Q05]
+    blocking: false
+    default: "Order intake is counted net of cancellations (K04)."
+  - key: uc1.retail.definition                 # D06, assume
+    term: retail
+    question: Are dealer demo vehicles included in retail (K03 differs for Market C)?
+    blocking: false
+    default: "Dealer demo vehicles are not included in retail, uniformly for all markets (K03)."
+  - key: uc1.fleet.definition                  # D07, assume
+    term: fleet
+    question: Is fleet defined by the customer_type field or by orders of 2 or more vehicles (K10)?
+    blocking: false
+    default: "Fleet is taken from the customer_type field (K10 is not applied)."
+  - key: uc1.cancellations.handling            # F02, assume
+    term: cancelled orders
+    question: Are cancelled orders counted?
+    blocking: false
+    default: "Cancelled orders are not counted."
+  - key: uc1.document_types.handling           # F03, assume
+    term: document types
+    question: How do the document types count towards invoiced units and amounts?
+    blocking: false
+    default: "invoice counts, credit_note is deducted, re-invoice (price correction) changes the amount only and its units are not counted again, delivered_not_invoiced does not count."
+  - key: uc1.bev.definition                    # F04, assume
+    term: BEV
+    question: Which models are BEV?
+    blocking: false
+    default: "BEV are the models whose name ends in ' e' (Vanto L e, Cargo Mini e)."
+  - key: uc1.duplicates.handling               # Q01, assume
     term: duplicates
     question: How are exact duplicate rows treated?
     blocking: false
-    default: Exact duplicate rows are counted once.
-  - key: uc1.internal_vehicles.handling
-    term: internal and demo vehicles
-    question: Do internal (company) and demo vehicles count as sales?
+    default: "Exact duplicate rows are removed and the number removed is stated."
+  - key: uc1.similar_records.handling          # Q02, assume
+    term: similar records
+    question: How are similar but not identical records treated?
     blocking: false
-    default: Internal vehicles are not counted (K11). Demo vehicles are counted unless the question excludes them.
-  - key: uc1.missing_market.handling
+    default: "Similar records are only reported, not removed."
+  - key: uc1.dealer_identity.handling          # Q03, assume
+    term: dealer identity
+    question: Is the same dealer_id with a different name the same dealer?
+    blocking: false
+    default: "The same dealer_id is the same dealer (A03 with its old name)."
+  - key: uc1.closed_dealer.handling            # Q04, assume
+    term: closed dealer
+    question: How is data of a closed dealer after its closing date treated?
+    blocking: false
+    default: "Data of dealer A11 after its closing date 2026-03-31 is reported, not deleted."
+  - key: uc1.orphans.handling                  # Q05, assume
+    term: orphan documents
+    question: How are invoices without a matching order treated?
+    blocking: false
+    default: "Invoices without an order are reported and not counted."
+  - key: uc1.normalisation.handling            # Q06, assume
+    term: formats and spellings
+    question: How are mixed date formats and spelling variants treated?
+    blocking: false
+    default: "Date formats and spellings are normalised before counting."
+  - key: uc1.plan.kpi_basis                    # P02, assume
+    term: plan KPI basis
+    question: On which KPI basis are actuals compared with the plan?
+    blocking: false
+    default: "Actuals are measured on the KPI basis of the plan (Market A order intake, Markets B and C invoiced units)."
+  - key: uc1.quarters.definition               # T02, assume
+    term: quarters
+    question: Which year do quarters follow?
+    blocking: false
+    default: "Quarters follow the calendar year."
+  - key: uc1.missing_questions.handling        # M01, assume
+    term: missing question IDs
+    question: How are the missing question IDs Q08 and Q11 treated?
+    blocking: false
+    default: "Q08 and Q11 are missing in the question list; this is mentioned, no question is invented."
+  - key: uc1.missing_market.handling           # not covered by the defaults file
     term: missing market
     question: Which market does an order without a market value belong to?
     blocking: false
     default: The market of its dealer in the dealer master at the order date.
-  - key: uc1.orphans.handling
-    term: orphan documents
-    question: How are invoices without a matching order treated?
-    blocking: false
-    default: They are excluded from the KPIs and listed in the data quality report.
 
 # ---- trap detection: what the generic profiler can not guess
 profile:

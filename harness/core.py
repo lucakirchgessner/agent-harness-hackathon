@@ -75,7 +75,8 @@ def new_run(usecase: str) -> Path:
 
 
 def current_run(explicit: str | None = None) -> Path:
-    name = explicit or (CURRENT.read_text(encoding="utf-8").strip() if CURRENT.exists() else "")
+    # order: --run, then HARNESS_RUN (set by the UI when it starts the agent), then the newest run
+    name = explicit or os.environ.get("HARNESS_RUN") or (CURRENT.read_text(encoding="utf-8").strip() if CURRENT.exists() else "")
     if not name:
         raise HarnessError("No run yet. Start one with: python3 harness.py mission draft <usecase>")
     run_dir = RUNS / Path(name).name

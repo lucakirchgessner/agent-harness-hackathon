@@ -9,3 +9,8 @@ __pycache__/
 # harness
 runs/.current
 node_modules/
+
+# local agent logs and editor settings
+runs/*/agent.log
+runs/*/agent.pid
+.claude/

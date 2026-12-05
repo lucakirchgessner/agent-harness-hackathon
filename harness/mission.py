@@ -21,7 +21,7 @@ from .core import (ROOT, Ctx, HarnessError, data_tables, finding, load_findings,
 TEMPLATE = Path(__file__).parent / "templates" / "mission.md"
 REQUIRED_SECTIONS = ["Goal", "Scope", "Out of scope", "Inputs", "Acceptance criteria", "Deliverables"]
 RUN_FILES = re.compile(r"^(mission\.(md|json)|findings\.json|evidence\.jsonl|trace\.jsonl|result.*\.json|"
-                       r"handover\.(md|json)|cost\.json)$")
+                       r"handover\.(md|json)|cost\.json|agent\.(log|pid))$")
 
 
 # ---------------------------------------------------------------- questions (unclear points)

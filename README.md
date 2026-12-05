@@ -10,18 +10,32 @@ A thin, use-case-agnostic harness: OpenCode is the agent, `harness.py` is the de
 OpenCode permissions and a small plugin enforce the guardrails. Start with
 [docs/overview.md](docs/overview.md) (five minutes), details in [concepts/architecture.md](concepts/architecture.md).
 
+**Start in one step** (after "Download ZIP" or `git clone`):
+
+| System | How |
+|---|---|
+| macOS | double-click `Start Harness.command` (first time: right-click, Open) |
+| macOS, Linux | `./start-ui.sh` |
+| Windows | double-click `start-ui.bat` (viewing runs; starting new runs is tested on macOS only) |
+
+The script creates `.venv`, installs `duckdb`, `pyyaml` and `streamlit`, and opens the UI at http://localhost:8501.
+The three example runs in `runs/` can be viewed right away. To start new runs you also need:
+
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # duckdb, pyyaml
-npm install -g @opencode/cli                                         # OpenCode V2
-echo "OPENROUTER_API_KEY=sk-or-..." > .env                           # never committed
-./start.sh                                                           # then type: /mission uc1
+npm install -g @opencode/cli        # OpenCode V2, the agent runtime
 ```
+
+and an OpenRouter key, entered once in the UI under "Einrichtung" (stored in `.env`, never committed).
+
+In the UI: choose a use case, "Neue Mission starten", answer the open questions, confirm the mission, start the agent,
+read the handover. Without the UI the same run works in the OpenCode chat: `./start.sh`, then `/mission uc1`.
 
 | Path | What |
 |---|---|
 | `harness.py`, `harness/` | the shared core: mission, knowledge, trap detection, masked data access, checks, handover |
 | `usecases/uc1.yaml`, `usecases/uc2.yaml` | everything that differs between use cases |
 | `AGENTS.md`, `opencode.jsonc`, `.opencode/` | rules for the agent and the permissions and plugin that enforce them |
+| `frontend/app.py` | the Streamlit UI: reads the run files, writes only through `harness.py` |
 | `knowledge/` | decisions and learnings, versioned with Git |
 | `runs/<run>/` | one folder per run: mission, findings, evidence, results, handover |
 

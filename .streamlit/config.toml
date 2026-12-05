@@ -1,0 +1,10 @@
+# Look of the UI: plain, black, white and silver grey. Light on every machine.
+[theme]
+base = "light"
+primaryColor = "#111827"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f4f6"
+textColor = "#111827"
+
+[browser]
+gatherUsageStats = false

@@ -93,6 +93,9 @@ The UC1 values match the team's own cross-check in `reference/` for the readings
 
 ## Demo script
 
+In the UI (`./start-ui.sh`): choose `uc1`, "Neue Mission starten", answer the questions, confirm, start the agent, read the handover.
+The same in the OpenCode chat:
+
 ```bash
 ./start.sh                      # OpenCode with the key from .env, then type:
 /mission uc1                    # the agent drafts, shows the traps, asks the open questions
