@@ -113,7 +113,7 @@ decision_points:
     term: document types
     question: How do the document types count towards invoiced units and amounts?
     blocking: false
-    default: "invoice counts, credit_note is deducted, re-invoice (price correction) changes the amount only and its units are not counted again, delivered_not_invoiced does not count."
+    default: "invoice counts, credit_note is deducted, re-invoice (price correction) counts as well: a credit note plus a re-invoice for the same order is a price correction, so the units net out unchanged and only the amount changes; delivered_not_invoiced does not count."
   - key: uc1.bev.definition                    # F04, assume
     term: BEV
     question: Which models are BEV?

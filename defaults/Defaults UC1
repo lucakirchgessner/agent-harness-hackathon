@@ -24,7 +24,7 @@ Owner: KPI-Owner Vertrieb (Platzhalter)
 |---|---|---|
 | F01 | `demo` und `internal` zählen nicht als Verkauf | ask |
 | F02 | Stornierte Aufträge nicht zählen | assume |
-| F03 | Belegtypen: `invoice` zählt · `credit_note` abziehen · `re-invoice (price correction)` nur Betrag, Stück nicht doppelt · `delivered_not_invoiced` zählt nicht | assume |
+| F03 | Belegtypen: `invoice` zählt · `credit_note` abziehen · `re-invoice (price correction)` zählt mit (Gutschrift + Korrekturrechnung = Preiskorrektur, Stück netto unverändert, nur der Betrag ändert sich) · `delivered_not_invoiced` zählt nicht | assume |
 | F04 | BEV = Modelle mit „ e“ (Vanto L e, Cargo Mini e) | assume |
 
 ## Datenqualität
