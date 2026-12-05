@@ -1,0 +1,49 @@
+# Defaults UC1 – Sales KPIs
+
+Festlegungen für alle Stellen, an denen der Agent unsicher sein muss.
+**Modus:** `ask` = vorher fragen · `assume` = Default nehmen, im Handover als Annahme mit „Ändern?“ · Antworten landen in `knowledge/decisions.md`.
+Schwelle: Unterscheiden sich die Optionen um mehr als **5 %**, wird gefragt.
+
+Owner: KPI-Owner Vertrieb (Platzhalter)
+
+## Definitionen
+
+| ID | Begriff | Frage / Konflikt | Default | Modus | Quelle | Betrifft |
+|---|---|---|---|---|---|---|
+| D01 | Verkauft (units) | bestellt (K02) oder fakturiert (K01)? | fakturiert, abzgl. Gutschriften | ask | K01, K02 | Q01, Q05, Q09 |
+| D02 | Revenue in EUR | Monatskurs (K05) oder Budgetkurs (K06)? | Ist mit Monatskurs, Plan-Vergleich mit Budgetkurs | assume | K05, K06 | Q06 |
+| D03 | Market | Markt zum Verkaufszeitpunkt (K07) oder aktueller Stamm (K08)? | zum Verkaufszeitpunkt (B07: bis 30.06. B, ab 01.07. C) | assume | K07, K08 | Q03, Q04, Q06 |
+| D04 | Fiscal year | Kalenderjahr (K01) oder ab 1. April (K09)? | Kalenderjahr | ask | K01, K09 | Q07 |
+| D05 | Order intake | brutto oder ohne Stornos? | ohne Stornos | assume | K04 | Q02, Q05 |
+| D06 | Retail | Vorführwagen einrechnen? | nein, einheitlich für alle Märkte | assume | K03 | – |
+| D07 | Fleet | `customer_type` oder ≥ 2 Fahrzeuge (K10)? | Feld `customer_type` | assume | K10 | – |
+
+## Filter
+
+| ID | Regel | Modus |
+|---|---|---|
+| F01 | `demo` und `internal` zählen nicht als Verkauf | ask |
+| F02 | Stornierte Aufträge nicht zählen | assume |
+| F03 | Belegtypen: `invoice` zählt · `credit_note` abziehen · `re-invoice (price correction)` nur Betrag, Stück nicht doppelt · `delivered_not_invoiced` zählt nicht | assume |
+| F04 | BEV = Modelle mit „ e“ (Vanto L e, Cargo Mini e) | assume |
+
+## Datenqualität
+
+| ID | Regel | Modus |
+|---|---|---|
+| Q01 | Exakte Duplikate entfernen, Anzahl nennen | assume |
+| Q02 | Ähnliche Datensätze nur melden | assume |
+| Q03 | Gleiche `dealer_id` = gleicher Händler (A03 mit altem Namen) | assume |
+| Q04 | A11 „closed 2026-03-31“: spätere Daten melden, nicht löschen | assume |
+| Q05 | Rechnungen ohne Auftrag melden, nicht zählen | assume |
+| Q06 | Datumsformate und Schreibweisen normalisieren | assume |
+
+## Plan & Zeiträume
+
+| ID | Regel / Frage | Default | Modus |
+|---|---|---|---|
+| P01 | Welcher Plan: Budget 2026 oder Forecast 06/2026? | Budget | ask |
+| P02 | Ist in der KPI-Basis des Plans messen (A: order intake, B/C: invoiced units) | – | assume |
+| T01 | YTD = 1. Jan bis letzter abgeschlossener Monat (Okt 2026) | – | assume |
+| T02 | Quartale nach Kalenderjahr | – | assume |
+| M01 | Q08 und Q11 fehlen: erwähnen, nicht erfinden | – | assume |
