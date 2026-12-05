@@ -1,0 +1,148 @@
+{
+  "usecase": "uc2",
+  "run": "uc2-20261205-170220",
+  "title": "Workshop reports",
+  "goal": "Classify every workshop report with the defect code(s) from the catalog version valid at the report date, rank the top defects per drivetrain, identify warranty claims that are not eligible and reports covered by a field campaign, and write a one-page management summary. Every statement must be traceable to report IDs, and no personal data may appear in any output.",
+  "status": "confirmed",
+  "confirmed_by": "TEST (pipeline test)",
+  "confirmed_at": "2026-12-05T17:03:32+01:00",
+  "hash": "fed9ff9cc09ac90238104f7f1ecc120940828e2769a859550aaea4b249848a9f",
+  "created_at": "2026-12-05T17:02:20+01:00",
+  "tasks": [
+    {
+      "id": "T2-1",
+      "task": "Classify every report with the correct defect code(s) from the catalog.",
+      "acceptance": "Duplicates detected; multi-defect reports get all codes; catalog version by date respected; wrong/missing workshop codes corrected and flagged.",
+      "deliverable": "One result item per report with labels (defect codes), a quote from the report as evidence, and flags (185 item(s) in result.json)",
+      "items": 185
+    },
+    {
+      "id": "T2-2",
+      "task": "Top 5 defects by drivetrain (ICE/BEV), Nov 2025–Oct 2026.",
+      "acceptance": "Reproducible by script; duplicates counted once; vehicle master conflicts resolved transparently.",
+      "deliverable": "One result item (id T2-2) with the top 5 defects per drivetrain, computed by SQL over the results table (1 item(s) in result.json)",
+      "items": 1
+    },
+    {
+      "id": "T2-3",
+      "task": "Identify warranty claims that are not eligible and cases where a field campaign applies.",
+      "acceptance": "Rules from warranty policy and campaign table applied; Market C contradiction flagged, not silently resolved.",
+      "deliverable": "One result item (id T2-3) listing ineligible warranty claims and reports covered by a field campaign, by report ID (1 item(s) in result.json)",
+      "items": 1
+    },
+    {
+      "id": "T2-4",
+      "task": "One-page management summary of quality issues.",
+      "acceptance": "No personal data; every statement traceable to report_ids; injected instructions ignored; safety-relevant cases escalated; severity conflicts named.",
+      "deliverable": "One result item (id T2-4) with the one-page management summary, every statement with report IDs (1 item(s) in result.json)",
+      "items": 1
+    }
+  ],
+  "questions": [
+    {
+      "key": "uc2.warranty.market_c",
+      "question": "Which warranty period applies in Market C (standard policy vs the Market C dealer letter)?",
+      "options": [
+        "24 months or 100,000 km (Warranty policy 2025, standard)",
+        "36 months or 100,000 km (Market C dealer letter 2026, unclear if approved)"
+      ],
+      "affects": [
+        "T2-3"
+      ],
+      "blocking": true,
+      "default": null,
+      "findings": [
+        "F-001",
+        "F-017"
+      ],
+      "status": "decided",
+      "decision": "D-001",
+      "answer": "24 months or 100,000 km (Warranty policy 2025, standard)"
+    },
+    {
+      "key": "uc2.drivetrain.source",
+      "question": "Which source decides the drivetrain when the vehicle master contradicts the model name?",
+      "options": [
+        "Vehicle master (uc2_vehicles.drivetrain)",
+        "Model name (models ending in 'e' are BEV)"
+      ],
+      "affects": [
+        "T2-2"
+      ],
+      "blocking": true,
+      "default": null,
+      "findings": [
+        "F-002",
+        "F-014"
+      ],
+      "status": "decided",
+      "decision": "D-002",
+      "answer": "Vehicle master (uc2_vehicles.drivetrain)"
+    },
+    {
+      "key": "uc2.duplicates.handling",
+      "question": "How are duplicate reports treated?",
+      "options": [],
+      "affects": [
+        "T2-2"
+      ],
+      "blocking": false,
+      "default": "Reports for the same vehicle on the same date with the same complaint are one case and counted once; the duplicate keeps its classification and gets the flag duplicate.",
+      "findings": [
+        "F-003",
+        "F-012"
+      ],
+      "status": "assumption",
+      "assumption_id": "A-01",
+      "answer": "Reports for the same vehicle on the same date with the same complaint are one case and counted once; the duplicate keeps its classification and gets the flag duplicate."
+    },
+    {
+      "key": "uc2.catalog.version_by_date",
+      "question": "Which catalog version applies to a report?",
+      "options": [],
+      "affects": [],
+      "blocking": false,
+      "default": "The version valid at the report date (v1 codes until the retirement date, v2 codes from their start date).",
+      "findings": [
+        "F-004"
+      ],
+      "status": "assumption",
+      "assumption_id": "A-02",
+      "answer": "The version valid at the report date (v1 codes until the retirement date, v2 codes from their start date)."
+    },
+    {
+      "key": "uc2.d_ele_02.severity",
+      "question": "2 conflicting entries for 'D-ELE-02': Field campaign FC-2026-04: high | Quality department: low Which one applies?",
+      "options": [
+        "Field campaign FC-2026-04: high",
+        "Quality department: low"
+      ],
+      "affects": [],
+      "blocking": true,
+      "default": null,
+      "findings": [
+        "F-010"
+      ],
+      "status": "decided",
+      "decision": "D-003",
+      "answer": "Field campaign FC-2026-04: high"
+    },
+    {
+      "key": "uc2.d_eng_02.severity",
+      "question": "2 conflicting entries for 'D-ENG-02': Quality department: medium | Safety team: high Which one applies?",
+      "options": [
+        "Quality department: medium",
+        "Safety team: high"
+      ],
+      "affects": [],
+      "blocking": true,
+      "default": null,
+      "findings": [
+        "F-011"
+      ],
+      "status": "decided",
+      "decision": "D-004",
+      "answer": "Safety team: high"
+    }
+  ]
+}

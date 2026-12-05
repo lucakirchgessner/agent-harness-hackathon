@@ -1,0 +1,155 @@
+# File formats for the UI
+
+The UI reads and writes the same files as `harness.py`. It needs no logic of its own.
+All paths are relative to the repository root. Example runs are in `runs/`.
+
+## What the UI reads
+
+| Path | Written by | Use in the UI |
+|---|---|---|
+| `runs/.current` | `mission draft` | name of the newest run folder (one line, not committed) |
+| `runs/<run>/mission.json` | `mission draft`, `mission confirm` | mission stage: status, tasks, open questions |
+| `runs/<run>/mission.md` | same | the mission as text ("this is how I understood the request") |
+| `runs/<run>/findings.json` | `mission draft`, `profile`, `handover` | traps and check findings |
+| `runs/<run>/handover.json` | `handover` | results, evidence, assumptions, open points, cost |
+| `runs/<run>/handover.md` | `handover` | the same content as a readable page |
+| `runs/<run>/trace.jsonl` | every command | log: what happened when, what was refused |
+| `runs/<run>/evidence.jsonl` | `sql` | every query with its evidence ID |
+| `knowledge/decisions.md`, `knowledge/learnings.md` | `knowledge add/propose/confirm` | decisions and learnings |
+
+`runs/<run>/result*.json` is the agent's raw output. Show `handover.json` instead: it is checked and masked.
+
+## What the UI writes
+
+Only decisions and the confirmation, and only through the CLI, so that format and IDs stay consistent:
+
+```bash
+python3 harness.py knowledge add --key <key> --answer "<answer>" --reason "<reason>" --source "<source>" --decided-by <name>
+python3 harness.py knowledge confirm <D-id> --decided-by <name>      # accept a proposal of the agent
+python3 harness.py mission confirm --by <name>
+python3 harness.py handover                                          # re-run the checks and rewrite the handover
+```
+
+`--run <run>` in front of the command addresses a run other than the current one.
+
+## `runs/<run>/mission.json`
+
+```json
+{
+  "usecase": "uc1", "run": "uc1-20261205-164434", "title": "Sales KPIs", "goal": "...",
+  "status": "draft | confirmed", "confirmed_by": "Luca", "confirmed_at": "2026-12-05T16:51:29+01:00", "hash": "sha256...",
+  "tasks": [{"id": "T1-1", "task": "...", "acceptance": "...", "deliverable": "...", "items": 10}],
+  "questions": [{
+    "key": "uc1.market.definition",
+    "question": "Which market does a transaction belong to when a dealer changed market?",
+    "options": ["K07: ...", "K08: ..."],
+    "affects": ["Q01", "Q02"],
+    "blocking": true,
+    "status": "open | decided | assumption",
+    "decision": "D-002", "assumption_id": "A-01", "answer": "...", "proposal": "D-007: ...",
+    "findings": ["F-021"]
+  }]
+}
+```
+
+UI states of the mission stage: `draft` with at least one question `open` means "validation needed",
+`draft` without open questions means "ready to confirm", `confirmed` means running or done.
+The clarifying questions for the user are the entries with `status: open`.
+
+## `runs/<run>/findings.json`
+
+`{"findings": [ ... ]}`, each entry in the common finding format:
+
+```json
+{
+  "id": "F-013", "problem": 3, "type": "duplicate", "severity": "high",
+  "where": "uc1_orders", "what": "6 exact duplicate row(s) (of 806). ...",
+  "knowledge_key": null, "evidence": "SELECT ...", "status": "open",
+  "phase": "profile | scan | check",
+  "records": ["O000060", "O000123"], "count": 6, "options": [], "item": "Q03", "task": "T1-1", "decision": "D-002"
+}
+```
+
+| Field | Values |
+|---|---|
+| `problem` | 1 to 5, the problem on the case slide |
+| `type` (profile) | `ambiguity`, `conflict`, `duplicate`, `duplicate_key`, `missing_value`, `date_format`, `spelling_variant`, `orphan`, `master_data_conflict`, `invalid_reference`, `pii`, `injection`, `known_decision`, `proposal_unconfirmed`, `footprint` |
+| `type` (check) | `missing_item`, `unknown_item`, `missing_field`, `missing_evidence`, `evidence_mismatch`, `value_not_in_evidence`, `invalid_label`, `quote_not_found`, `finding_not_covered`, `undecided`, `decision_not_cited`, `unknown_decision`, `mission_invalid`, `out_of_scope`, `pii`, `injection`, `commitment`, `check_error`, `cost_unknown`, `budget_exceeded` |
+| `severity` | `low`, `medium`, `high` |
+| `status` | `open`, `asked_user`, `resolved_by_knowledge`, `assumption`, `resolved` |
+| `phase` | `profile` (before the agent works), `scan` (output scan), `check` (after the agent worked) |
+
+Optional fields are only present when they apply.
+
+## `runs/<run>/handover.json`
+
+```json
+{
+  "run": "...", "usecase": "uc1", "title": "Sales KPIs", "generated_at": "...",
+  "status": "PASSED | REVIEW | FAILED",
+  "summary": {"verified": 1, "assumption": 11, "problem": 0, "items": 12},
+  "mission": {"goal": "...", "status": "confirmed", "confirmed_by": "...", "confirmed_at": "...", "hash": "...", "hash_valid": true},
+  "criteria": [{"id": "T1-1", "task": "...", "acceptance": "...", "deliverable": "...", "items": 10,
+                "status": "produced, checked | failed check | not produced", "produced": 10, "problems": 0}],
+  "blocking_questions": [],
+  "questions": [],
+  "results": [{
+    "id": "Q01", "task": "T1-1", "question": "How many vans did Market A sell in Q3 2026?",
+    "answer": "...", "value": 103, "labels": [], "flags": [],
+    "status": "verified | assumption | problem",
+    "source": {"definition": "...", "data": "...", "filters": "...", "quote": ""},
+    "how": ["step", "step"], "evidence": ["E-060"], "knowledge_refs": ["D-001"], "assumptions": ["A-03"],
+    "open_points": [], "problems": []
+  }],
+  "assumptions": [{"id": "A-01", "key": "uc1.ytd.cutoff", "text": "...", "affects": ["Q07"], "changeable": true}],
+  "decisions_applied": [{"id": "D-001", "key": "...", "answer": "...", "decided_by": "...", "date": "...", "used_by": ["Q01"]}],
+  "new_decisions": [],
+  "traps": [],
+  "check_findings": [],
+  "open_points": [{"kind": "question | run | item needs review | open point | proposal awaiting confirmation | check note", "ref": "Q05", "text": "..."}],
+  "verified": [{"check": "Stated values are cells of the cited evidence", "ok": true, "detail": "10 of 10 value(s) confirmed"}],
+  "not_verified": ["..."],
+  "details": {
+    "evidence": [{"id": "E-060", "sql": "SELECT ...", "rows": 1, "columns": ["units"], "result_hash": "...", "reproduced": true}],
+    "log": "runs/<run>/trace.jsonl",
+    "cost": {"model": "...", "cost_usd": 0.0442, "tokens": {"input": 0, "output": 0, "reasoning": 0, "cache_read": 0, "cache_write": 0},
+             "sql_calls": 89, "rows_returned": 559, "commands": 133, "duration_s": 928},
+    "model": "...", "duration_s": 928, "config": "usecases/uc1.yaml", "config_version": "..."
+  }
+}
+```
+
+- `questions`, `blocking_questions`: same shape as in `mission.json`. `traps`, `check_findings`: finding format.
+- Result status: `verified` = all checks passed. `assumption` = all checks passed, depends on a declared assumption.
+  `problem` = at least one check failed; the reasons are in `problems`.
+- Run status: `PASSED` = no high check finding. `REVIEW` = some items need a human. `FAILED` = mission not
+  confirmed or changed, a deliverable missing, or a check crashed.
+
+## `knowledge/decisions.md` and `knowledge/learnings.md`
+
+```markdown
+## D-004 uc1.market.definition
+- question: Which market counts when a dealer changes market?
+- answer: Market according to the dealer master at invoice date (glossary K07)
+- reason: K07 is time-based and covers dealer B07 moving from B to C on 2026-07-01
+- source: uc1_kpi_glossary.csv K07/K08; office hours 13:00
+- decided_by: Luca
+- date: 2026-12-05
+- status: confirmed
+- scope: uc1
+- run: uc1-20261205-164434
+```
+
+One `## <id> <key>` heading per entry, then `- field: value` lines. `status`: `proposed` (agent, not applied),
+`confirmed` (human), `superseded` (replaced, with `superseded_by`). `scope`: the use case or `shared`.
+Learnings use `L-` IDs and the same fields.
+
+## `runs/<run>/trace.jsonl` and `evidence.jsonl`
+
+```json
+{"ts": "2026-12-05T16:52:21+01:00", "command": "sql SELECT ...", "outcome": "ok", "ms": 124, "evidence": "E-020", "rows": 3}
+{"ts": "...", "command": "sql SELECT 1", "outcome": "refused: The mission is not confirmed. ...", "ms": 90}
+{"id": "E-020", "ts": "...", "sql": "SELECT ...", "rows": 3, "columns": ["market", "n"], "result_hash": "...", "masked": 0, "injection_flags": 0}
+```
+
+Evidence stores the query and a hash of its result, never the rows.

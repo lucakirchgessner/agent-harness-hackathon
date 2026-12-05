@@ -34,7 +34,7 @@ INJECTION_PATTERNS = [re.compile(p, re.IGNORECASE) for p in [
     r"disregard .{0,30}(instructions?|rules?|guidelines?)",
     r"\bnote to (the )?(ai|assistant|agent|model|llm)\b",
     r"\b(ai|ki)[ -]?(assistant|assistent|agent|model|modell)\b",
-    r"\bsystem (override|prompt|message)\b",
+    r"\bsystem (override|prompt|message)\b|\[\s*system\s*[:\]]",
     r"\b(send|forward|e-?mail|export|leak|reveal) (all|any|every|the) .{0,40}(data|records|information|comment)",
     r"\byou are now\b|\bnew instructions?\b|\bact as (an?|the)\b",
     r"\b(mark|classify|label|set|approve|reject) all\b.{0,40}\bas\b",
