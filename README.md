@@ -18,8 +18,8 @@ Clone https://github.com/lucakirchgessner/agent-harness-hackathon, read INSTALL.
 and follow it step by step. Stop and ask me where the guide says to ask the human.
 ```
 
-**Or start it yourself in one step** (after "Download ZIP" or `git clone`; until the pull request is merged
-the code is on the branch `prototype`):
+**Or start it yourself in one step** (after "Download ZIP" or `git clone`). For the pitch, `./demo.sh` starts the
+same UI with an empty knowledge base, see [docs/pitch-demo.md](docs/pitch-demo.md):
 
 | System | How |
 |---|---|
