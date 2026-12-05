@@ -4,7 +4,7 @@ One file per problem from the case slide. Each file is written so that an AI age
 
 | # | Problem | MVP building block | Concept | Status |
 |---|---|---|---|---|
-| 1 | The agent solves a different problem than the one it was asked to solve | Mission template | open | |
+| 1 | The agent solves a different problem than the one it was asked to solve | Mission template | [problem-1-mission.md](problem-1-mission.md) | draft |
 | 2 | Knowledge gets lost between sessions, people and tasks | Knowledge | [problem-2-knowledge.md](problem-2-knowledge.md) | ready for the prototype |
 | 3 | Results look plausible but are wrong (conflicting definitions, bad data) | Checks | [harness-checks.md](harness-checks.md) | |
 | 4 | Risks go unnoticed (personal data, prompt injections, forbidden commitments) | Rules, Checks | [harness-risk-guardrails.md](harness-risk-guardrails.md) | |
