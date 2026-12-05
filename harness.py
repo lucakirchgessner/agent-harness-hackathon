@@ -18,16 +18,21 @@ import os
 import sys
 
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
-VENV_PYTHON = os.path.join(ROOT_DIR, ".venv", "bin", "python")
+VENV_DIR = os.path.join(ROOT_DIR, ".venv")
+VENV_PYTHON = next((p for p in (os.path.join(VENV_DIR, "bin", "python"), os.path.join(VENV_DIR, "Scripts", "python.exe"))
+                    if os.path.exists(p)), None)
 try:
     import duckdb  # noqa: F401
     import yaml  # noqa: F401
 except ImportError:  # any python3 works: re-run inside the project's virtual environment
-    if os.path.exists(VENV_PYTHON) and os.path.realpath(sys.executable) != os.path.realpath(VENV_PYTHON) \
-            and not os.environ.get("HARNESS_REEXEC"):
+    inside_venv = os.path.realpath(sys.prefix) == os.path.realpath(VENV_DIR)
+    if VENV_PYTHON and not inside_venv and not os.environ.get("HARNESS_REEXEC"):
         os.environ["HARNESS_REEXEC"] = "1"
+        if os.name == "nt":
+            import subprocess
+            sys.exit(subprocess.call([VENV_PYTHON, os.path.abspath(__file__), *sys.argv[1:]]))
         os.execv(VENV_PYTHON, [VENV_PYTHON, os.path.abspath(__file__), *sys.argv[1:]])
-    sys.exit("Missing dependencies. Run: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt")
+    sys.exit("Missing dependencies. Run: python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt")
 
 import argparse
 import shutil
