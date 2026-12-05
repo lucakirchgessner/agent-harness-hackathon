@@ -60,7 +60,7 @@ Die Tests für den Runner verwenden einen Stub-Modelladapter, der Eingaben sicht
 
 ## Quellen im Repo
 
-- [Case-Folie mit den übergreifenden Problemen](slides/case2-slide-1.png)
-- [Case-Folie mit den MVP-Anforderungen](slides/case2-slide-2.png)
+- [Case-Folie mit den übergreifenden Problemen](../docs/slides/case2-slide-1.png)
+- [Case-Folie mit den MVP-Anforderungen](../docs/slides/case2-slide-2.png)
 - [Werkstattberichte mit den Testfällen](../data/UC2_service_reports/uc2_workshop_reports.csv)
 - [Abnahmekriterien für Werkstattberichte und Management-Handover](../data/UC2_service_reports/uc2_tasks.csv)
