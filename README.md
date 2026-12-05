@@ -4,6 +4,61 @@ START Stuttgart x Capgemini AI Hackathon, Saturday, December 5, 2026
 
 We are working on **Case 2: Agents Need a Harness**. The case partner is Mercedes-Benz Vans (Jörg Kramarczyk).
 
+## The prototype
+
+A thin, use-case-agnostic harness: OpenCode is the agent, `harness.py` is the deterministic layer,
+OpenCode permissions and a small plugin enforce the guardrails. Start with
+[docs/overview.md](docs/overview.md) (five minutes), details in [concepts/architecture.md](concepts/architecture.md).
+
+**Let an agent install it:** give your coding agent (Claude Code, Codex, Cursor ...) this prompt. The steps,
+checks and troubleshooting are in [INSTALL.md](INSTALL.md).
+
+```text
+Clone https://github.com/lucakirchgessner/agent-harness-hackathon, read INSTALL.md in the repository root
+and follow it step by step. Stop and ask me where the guide says to ask the human.
+```
+
+**Or start it yourself in one step** (after "Download ZIP" or `git clone`; until the pull request is merged
+the code is on the branch `prototype`):
+
+| System | How |
+|---|---|
+| macOS | double-click `Start Harness.command` (first time: right-click, Open) |
+| macOS, Linux | `./start-ui.sh` |
+| Windows | double-click `start-ui.bat` (viewing runs; starting new runs is tested on macOS only) |
+
+The script creates `.venv`, installs `duckdb`, `pyyaml` and `streamlit`, and opens the UI at http://localhost:8501.
+The three example runs in `runs/` can be viewed right away. To start new runs you also need:
+
+```bash
+npm install -g @opencode/cli        # OpenCode V2, the agent runtime
+```
+
+and an OpenRouter key, entered once in the UI under "Einrichtung" (stored in `.env`, never committed).
+
+The UI works like a coding-agent chat:
+
+- **Prompt and data folder:** choose the folder with the CSV files (any folder, with or without a use case
+  configuration) and type the request, or run all tasks of a configured use case.
+- **Questions in the chat:** the harness asks what is unclear, you decide, the answer is stored as knowledge.
+- **Answers with sources:** behind every answer an icon opens definition, data source, filters, the evidence
+  query, and the decision it rests on, with a link to that entry in the knowledge base.
+- **Live architecture:** next to the chat, a small architecture view highlights where the harness is right now
+  (guardrails, masking, checks, handover) and what it is doing.
+- **Usage:** tokens, cost, queries and duration per run, and the total over all runs.
+- **Export:** the handover as Markdown, JSON, or a zip with every file of the run.
+
+Without the UI the same run works in the OpenCode chat: `./start.sh`, then `/mission uc1`.
+
+| Path | What |
+|---|---|
+| `harness.py`, `harness/` | the shared core: mission, knowledge, trap detection, masked data access, checks, handover |
+| `usecases/uc1.yaml`, `usecases/uc2.yaml` | everything that differs between use cases |
+| `AGENTS.md`, `opencode.jsonc`, `.opencode/` | rules for the agent and the permissions and plugin that enforce them |
+| `frontend/app.py` | the Streamlit UI: reads the run files, writes only through `harness.py` |
+| `knowledge/` | decisions and learnings, versioned with Git |
+| `runs/<run>/` | one folder per run: mission, findings, evidence, results, handover |
+
 > Source: [Notion Guidebook](https://start-stuttgart.notion.site/AI-Hackathon-Capgemini-START-Stuttgart-Guidebook-429c59784739816fab51ea2029a29100) plus the case slides in [docs/slides/](docs/slides/). Everything below was copied from the guidebook on the morning of the event. Check Discord for last-minute changes.
 
 ---

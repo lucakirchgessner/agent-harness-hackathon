@@ -1,0 +1,2 @@
+# 1.40+ is needed (keyed containers, fragments). Tested with 1.65 on Python 3.10 and 1.68 on Python 3.12.
+streamlit>=1.40,<2

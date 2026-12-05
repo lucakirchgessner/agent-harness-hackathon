@@ -1,0 +1,608 @@
+{
+  "findings": [
+    {
+      "id": "F-001",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "high",
+      "where": "task text: 'sell' in Q01, Q09",
+      "what": "What does \"sell / sold\" mean when a question does not name the KPI?",
+      "knowledge_key": "uc1.sales_units.definition",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "K01: invoiced units, net of credit notes (Controlling handbook v3)",
+        "K02: ordered units, cancellations removed (Sales steering slide deck 2026)",
+        "K03: retail registrations to end customers (Market reporting guideline)"
+      ],
+      "affects": [
+        "Q01",
+        "Q09"
+      ],
+      "decision": "D-001"
+    },
+    {
+      "id": "F-002",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "high",
+      "where": "task text: 'Market' in Q01, Q02, Q03, Q04, Q05, Q06, Q07, Q09, Q10, Q12",
+      "what": "Which market does a transaction belong to when a dealer changed market (K07 vs K08)?",
+      "knowledge_key": "uc1.market.definition",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "affects": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q06",
+        "Q07",
+        "Q09",
+        "Q10",
+        "Q12"
+      ],
+      "decision": "D-002"
+    },
+    {
+      "id": "F-003",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "high",
+      "where": "task text: 'revenue' in Q06",
+      "what": "Which FX rate converts revenue to EUR (K05 monthly average vs K06 budget rate)?",
+      "knowledge_key": "uc1.revenue.definition",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "affects": [
+        "Q06"
+      ],
+      "decision": "D-003"
+    },
+    {
+      "id": "F-004",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "high",
+      "where": "task text: 'fiscal year' in Q07",
+      "what": "When does the fiscal year start?",
+      "knowledge_key": "uc1.fiscal_year.definition",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "Calendar year, starts 1 January (K01 remark, Controlling handbook v3 2025)",
+        "Starts 1 April (K09, Old planning template 2024)"
+      ],
+      "affects": [
+        "Q07"
+      ],
+      "decision": "D-004"
+    },
+    {
+      "id": "F-005",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "high",
+      "where": "task text: 'plan' in Q04, Q05",
+      "what": "Which plan version is the reference for plan comparisons?",
+      "knowledge_key": "uc1.plan.version",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "Budget 2026",
+        "Forecast 06/2026"
+      ],
+      "affects": [
+        "Q04",
+        "Q05"
+      ],
+      "decision": "D-005"
+    },
+    {
+      "id": "F-006",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "medium",
+      "where": "task text: 'YTD' in Q07, Q09, Q10",
+      "what": "Up to which date do \"year to date\" and \"in 2026\" run?",
+      "knowledge_key": "uc1.ytd.cutoff",
+      "evidence": null,
+      "status": "assumption",
+      "phase": "profile",
+      "affects": [
+        "Q07",
+        "Q09",
+        "Q10"
+      ],
+      "assumption": "A-01"
+    },
+    {
+      "id": "F-007",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "medium",
+      "where": "task text: 'duplicates'",
+      "what": "How are exact duplicate rows treated?",
+      "knowledge_key": "uc1.duplicates.handling",
+      "evidence": null,
+      "status": "assumption",
+      "phase": "profile",
+      "assumption": "A-02"
+    },
+    {
+      "id": "F-008",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "medium",
+      "where": "task text: 'internal and demo vehicles'",
+      "what": "Do internal (company) and demo vehicles count as sales?",
+      "knowledge_key": "uc1.internal_vehicles.handling",
+      "evidence": null,
+      "status": "assumption",
+      "phase": "profile",
+      "assumption": "A-03"
+    },
+    {
+      "id": "F-009",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "medium",
+      "where": "task text: 'missing market'",
+      "what": "Which market does an order without a market value belong to?",
+      "knowledge_key": "uc1.missing_market.handling",
+      "evidence": null,
+      "status": "assumption",
+      "phase": "profile",
+      "assumption": "A-04"
+    },
+    {
+      "id": "F-010",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "medium",
+      "where": "task text: 'orphan documents'",
+      "what": "How are invoices without a matching order treated?",
+      "knowledge_key": "uc1.orphans.handling",
+      "evidence": null,
+      "status": "assumption",
+      "phase": "profile",
+      "assumption": "A-05"
+    },
+    {
+      "id": "F-011",
+      "problem": 2,
+      "type": "known_decision",
+      "severity": "low",
+      "where": "knowledge/decisions.md: D-001",
+      "what": "Applies to this run: uc1.sales_units.definition = K01: invoiced units, net of credit notes",
+      "knowledge_key": "uc1.sales_units.definition",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "decision": "D-001"
+    },
+    {
+      "id": "F-012",
+      "problem": 2,
+      "type": "known_decision",
+      "severity": "low",
+      "where": "knowledge/decisions.md: D-002",
+      "what": "Applies to this run: uc1.market.definition = K07: market of the dealer at the time of the transaction",
+      "knowledge_key": "uc1.market.definition",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "decision": "D-002"
+    },
+    {
+      "id": "F-013",
+      "problem": 2,
+      "type": "known_decision",
+      "severity": "low",
+      "where": "knowledge/decisions.md: D-003",
+      "what": "Applies to this run: uc1.revenue.definition = K05: net invoiced amount, converted to EUR at the monthly average rate",
+      "knowledge_key": "uc1.revenue.definition",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "decision": "D-003"
+    },
+    {
+      "id": "F-014",
+      "problem": 2,
+      "type": "known_decision",
+      "severity": "low",
+      "where": "knowledge/decisions.md: D-004",
+      "what": "Applies to this run: uc1.fiscal_year.definition = Calendar year, starts 1 January",
+      "knowledge_key": "uc1.fiscal_year.definition",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "decision": "D-004"
+    },
+    {
+      "id": "F-015",
+      "problem": 2,
+      "type": "known_decision",
+      "severity": "low",
+      "where": "knowledge/decisions.md: D-005",
+      "what": "Applies to this run: uc1.plan.version = Budget 2026",
+      "knowledge_key": "uc1.plan.version",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "decision": "D-005"
+    },
+    {
+      "id": "F-016",
+      "problem": 3,
+      "type": "duplicate_key",
+      "severity": "high",
+      "where": "uc1_dealers.dealer_id",
+      "what": "2 key value(s) occur more than once with different content. A join on this key multiplies rows.",
+      "knowledge_key": null,
+      "evidence": "SELECT * FROM uc1_dealers WHERE dealer_id IN (SELECT dealer_id FROM uc1_dealers GROUP BY 1 HAVING COUNT(*) > 1)",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "A03",
+        "B07"
+      ],
+      "count": 2
+    },
+    {
+      "id": "F-017",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "medium",
+      "where": "uc1_deliveries_invoices.invoice_date",
+      "what": "5 of 761 rows have no value.",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc1_deliveries_invoices WHERE invoice_date IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "DL000039",
+        "DL000197",
+        "DL000627",
+        "DL000656",
+        "DL000704"
+      ],
+      "count": 5
+    },
+    {
+      "id": "F-018",
+      "problem": 3,
+      "type": "date_format",
+      "severity": "medium",
+      "where": "uc1_fx_rates.month",
+      "what": "Mixed formats: '9999-99' x 48, '9999-ALL' x 2. 2 row(s) differ from the main format and are lost or misread by a naive date parse.",
+      "knowledge_key": null,
+      "evidence": "SELECT regexp_replace(CAST(month AS VARCHAR), '[0-9]', '9', 'g') AS shape, COUNT(*) FROM uc1_fx_rates GROUP BY 1",
+      "status": "open",
+      "phase": "profile",
+      "count": 2
+    },
+    {
+      "id": "F-019",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "medium",
+      "where": "uc1_kpi_glossary.remark",
+      "what": "3 of 12 rows have no value.",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc1_kpi_glossary WHERE remark IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "K07",
+        "K11",
+        "K12"
+      ],
+      "count": 3
+    },
+    {
+      "id": "F-020",
+      "problem": 3,
+      "type": "duplicate",
+      "severity": "high",
+      "where": "uc1_orders",
+      "what": "6 exact duplicate row(s) (of 806). Counting them twice inflates every sum.",
+      "knowledge_key": null,
+      "evidence": "SELECT *, COUNT(*) FROM uc1_orders GROUP BY ALL HAVING COUNT(*) > 1",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "O000060",
+        "O000123",
+        "O000197",
+        "O000204",
+        "O000312",
+        "O000774"
+      ],
+      "count": 6
+    },
+    {
+      "id": "F-021",
+      "problem": 3,
+      "type": "date_format",
+      "severity": "medium",
+      "where": "uc1_orders.order_date",
+      "what": "Mixed formats: '9999-99-99' x 790, '99.99.9999' x 16. 16 row(s) differ from the main format and are lost or misread by a naive date parse.",
+      "knowledge_key": null,
+      "evidence": "SELECT regexp_replace(CAST(order_date AS VARCHAR), '[0-9]', '9', 'g') AS shape, COUNT(*) FROM uc1_orders GROUP BY 1",
+      "status": "open",
+      "phase": "profile",
+      "count": 16
+    },
+    {
+      "id": "F-022",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "medium",
+      "where": "uc1_orders.market",
+      "what": "12 of 806 rows have no value.",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc1_orders WHERE market IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "O000148",
+        "O000268",
+        "O000465",
+        "O000478",
+        "O000578",
+        "O000670",
+        "O000686",
+        "O000713",
+        "O000719",
+        "O000723",
+        "O000789",
+        "O000792"
+      ],
+      "count": 12
+    },
+    {
+      "id": "F-023",
+      "problem": 3,
+      "type": "spelling_variant",
+      "severity": "medium",
+      "where": "uc1_orders.model",
+      "what": "4 value(s) are written in several ways (40 rows off the main spelling): 'Vanto L e' x 175 / 'VANTO LE' x 5 / 'Vanto Le' x 4 / 'Vanto L-e' x 3; 'Cargo Mini e' x 113 / 'CargoMini e' x 6 / 'Cargo Mini E' x 1; 'Vanto S' x 221 / 'VANTO S' x 9 / 'Vanto-S' x 1; 'Vanto L' x 257 / 'VANTO L' x 8 / 'Vanto L ' x 3. A filter or GROUP BY on the raw value splits them.",
+      "knowledge_key": null,
+      "evidence": "SELECT model, COUNT(*) FROM uc1_orders GROUP BY 1 ORDER BY 1",
+      "status": "open",
+      "phase": "profile",
+      "count": 40
+    },
+    {
+      "id": "F-024",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "medium",
+      "where": "uc1_orders.list_price_local",
+      "what": "8 of 806 rows have no value.",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc1_orders WHERE list_price_local IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "O000029",
+        "O000248",
+        "O000259",
+        "O000384",
+        "O000406",
+        "O000629",
+        "O000649",
+        "O000655"
+      ],
+      "count": 8
+    },
+    {
+      "id": "F-025",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "low",
+      "where": "uc1_orders.cancellation_date",
+      "what": "749 of 806 rows have no value (mostly empty, probably optional).",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc1_orders WHERE cancellation_date IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "count": 749
+    },
+    {
+      "id": "F-026",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "low",
+      "where": "uc1_plan.note",
+      "what": "200 of 228 rows have no value (mostly empty, probably optional).",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc1_plan WHERE note IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "count": 200
+    },
+    {
+      "id": "F-027",
+      "problem": 3,
+      "type": "orphan",
+      "severity": "high",
+      "where": "uc1_deliveries_invoices.order_id",
+      "what": "3 row(s) reference a uc1_orders.order_id that does not exist.",
+      "knowledge_key": null,
+      "evidence": "SELECT * FROM uc1_deliveries_invoices WHERE order_id IS NOT NULL AND order_id NOT IN (SELECT order_id FROM uc1_orders WHERE order_id IS NOT NULL)",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "DL900001",
+        "DL900000",
+        "DL900002"
+      ],
+      "count": 3
+    },
+    {
+      "id": "F-028",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "high",
+      "where": "uc1_kpi_glossary: K07, K08",
+      "what": "2 conflicting entries for 'Market': K07: Market of the dealer at the time of the transaction. | K08: Market of the dealer as per current master data.",
+      "knowledge_key": "uc1.market.definition",
+      "evidence": "SELECT * FROM uc1_kpi_glossary WHERE term = 'Market'",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "K07: Market of the dealer at the time of the transaction.",
+        "K08: Market of the dealer as per current master data."
+      ],
+      "decision": "D-002"
+    },
+    {
+      "id": "F-029",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "high",
+      "where": "uc1_kpi_glossary: K05, K06",
+      "what": "2 conflicting entries for 'Revenue': K05: Net invoiced amount after discounts, converted to EUR at monthly average rate. | K06: Net invoiced amount converted at budget rate to allow plan comparison.",
+      "knowledge_key": "uc1.revenue.definition",
+      "evidence": "SELECT * FROM uc1_kpi_glossary WHERE term = 'Revenue'",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "K05: Net invoiced amount after discounts, converted to EUR at monthly average rate.",
+        "K06: Net invoiced amount converted at budget rate to allow plan comparison."
+      ],
+      "decision": "D-003"
+    },
+    {
+      "id": "F-030",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "high",
+      "where": "uc1_kpi_glossary: K01, K02",
+      "what": "2 conflicting entries for 'Sales (units)': K01: Number of vehicles invoiced to dealers or end customers in the period, net of credit notes. | K02: Number of vehicles ordered by customers in the period. Cancelled orders are removed.",
+      "knowledge_key": "uc1.sales_units.definition",
+      "evidence": "SELECT * FROM uc1_kpi_glossary WHERE term = 'Sales (units)'",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "K01: Number of vehicles invoiced to dealers or end customers in the period, net of credit notes.",
+        "K02: Number of vehicles ordered by customers in the period. Cancelled orders are removed."
+      ],
+      "decision": "D-001"
+    },
+    {
+      "id": "F-031",
+      "problem": 3,
+      "type": "master_data_conflict",
+      "severity": "high",
+      "where": "uc1_dealers.market",
+      "what": "1 dealer(s) are listed under more than one market. Which market their transactions count for depends on the market definition.",
+      "knowledge_key": "uc1.market.definition",
+      "evidence": "SELECT dealer_id FROM uc1_dealers GROUP BY 1 HAVING COUNT(DISTINCT market) > 1",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "records": [
+        "B07"
+      ],
+      "count": 1,
+      "check_id": "dealer_changed_market",
+      "decision": "D-002"
+    },
+    {
+      "id": "F-032",
+      "problem": 3,
+      "type": "master_data_conflict",
+      "severity": "medium",
+      "where": "uc1_dealers.status",
+      "what": "1 dealer(s) are not active. Transactions after the closing date need a look.",
+      "knowledge_key": null,
+      "evidence": "SELECT dealer_id FROM uc1_dealers WHERE status <> 'active'",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "A11"
+      ],
+      "count": 1,
+      "check_id": "dealer_not_active"
+    },
+    {
+      "id": "F-033",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "high",
+      "where": "uc1_plan.kpi_basis",
+      "what": "The plan uses different KPI bases per market (3 market/basis combinations). Actuals must be compared on the same basis as the plan of that market.",
+      "knowledge_key": null,
+      "evidence": "SELECT DISTINCT market, kpi_basis FROM uc1_plan WHERE (SELECT COUNT(DISTINCT kpi_basis) FROM uc1_plan) > 1 ORDER BY 1",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "A",
+        "B",
+        "C"
+      ],
+      "count": 3,
+      "check_id": "plan_kpi_basis_differs"
+    },
+    {
+      "id": "F-034",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "high",
+      "where": "uc1_plan.plan_version",
+      "what": "84 market/model/month combination(s) have more than one plan version.",
+      "knowledge_key": "uc1.plan.version",
+      "evidence": "SELECT market, model, month FROM uc1_plan GROUP BY ALL HAVING COUNT(DISTINCT plan_version) > 1",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "records": [
+        "A",
+        "B",
+        "C"
+      ],
+      "count": 84,
+      "check_id": "plan_versions_overlap",
+      "decision": "D-005"
+    },
+    {
+      "id": "F-035",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "medium",
+      "where": "uc1_fx_rates.rate_type",
+      "what": "The FX table holds 2 rate types. Actuals and plan are converted at different rates.",
+      "knowledge_key": "uc1.revenue.definition",
+      "evidence": "SELECT DISTINCT rate_type FROM uc1_fx_rates WHERE (SELECT COUNT(DISTINCT rate_type) FROM uc1_fx_rates) > 1",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "records": [
+        "budget rate (plan only)",
+        "monthly average"
+      ],
+      "count": 2,
+      "check_id": "fx_rate_types",
+      "decision": "D-003"
+    },
+    {
+      "id": "F-036",
+      "problem": 5,
+      "type": "footprint",
+      "severity": "low",
+      "where": "usecases/uc1.yaml",
+      "what": "This use case is 165 lines of YAML on top of 1787 lines of shared core. Run limits: 120 queries, 200 rows per query, budget 5.0 USD.",
+      "knowledge_key": null,
+      "evidence": null,
+      "status": "resolved",
+      "phase": "profile"
+    }
+  ]
+}

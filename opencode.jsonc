@@ -1,0 +1,41 @@
+{
+  // OpenCode V2 configuration. The permissions below ARE the guardrails:
+  // they hold even if the model ignores AGENTS.md. The last matching rule wins.
+  "$schema": "https://opencode.ai/config.json",
+  "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+  "default_agent": "harness",
+  "agents": {
+    "harness": {
+      "description": "Works through a mission. Touches data only through harness.py.",
+      "mode": "primary",
+      "permissions": [
+        // 1. Deny everything: no file access, no shell, no network, no subagents.
+        { "action": "*", "resource": "*", "effect": "deny" },
+
+        // 2. Read: rules, config, knowledge and run folders. Never data/ (only via harness.py sql).
+        { "action": "read", "resource": "AGENTS.md", "effect": "allow" },
+        { "action": "read", "resource": "usecases/*", "effect": "allow" },
+        { "action": "read", "resource": "knowledge/*", "effect": "allow" },
+        { "action": "read", "resource": "runs/*", "effect": "allow" },
+
+        // 3. Write: only result files in a run folder. Mission, evidence and handover are written by harness.py.
+        { "action": "edit", "resource": "runs/*/result*.json", "effect": "allow" },
+
+        // 4. Shell: only the harness CLI.
+        { "action": "shell", "resource": "python3 harness.py *", "effect": "allow" },
+        { "action": "shell", "resource": "python harness.py *", "effect": "allow" },
+
+        // 5. A human confirms the mission and every decision: OpenCode shows the command and asks.
+        { "action": "shell", "resource": "python3 harness.py *mission confirm*", "effect": "ask" },
+        { "action": "shell", "resource": "python3 harness.py *knowledge add*", "effect": "ask" },
+        { "action": "shell", "resource": "python3 harness.py *knowledge confirm*", "effect": "ask" },
+        { "action": "shell", "resource": "python harness.py *mission confirm*", "effect": "ask" },
+        { "action": "shell", "resource": "python harness.py *knowledge add*", "effect": "ask" },
+        { "action": "shell", "resource": "python harness.py *knowledge confirm*", "effect": "ask" },
+
+        // 6. The agent may ask the human questions.
+        { "action": "question", "resource": "*", "effect": "allow" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "id": "T2-2",
+      "task": "T2-2",
+      "answer": "ICE top 5: D-BRK-01 20, D-ELE-01 16, D-ELE-02 12, D-ENG-01 10, D-BOD-01 9. BEV top 5: D-BRK-01 12, D-HV-01 12, D-ELE-01 8, D-BOD-01 7, D-TYR-01 7. Brake pad wear leads both drivetrains; on BEV, AC charging interruptions tie with it at 12 cases.",
+      "value": "ICE: D-BRK-01 20, D-ELE-01 16, D-ELE-02 12, D-ENG-01 10, D-BOD-01 9; BEV: D-BRK-01 12, D-HV-01 12, D-ELE-01 8, D-BOD-01 7, D-TYR-01 7",
+      "definition": "Cases per defect code and drivetrain, count of distinct reports; a multi-defect report counts once in each of its codes. Window 2025-11-01 to 2026-10-31.",
+      "source": "uc2_workshop_reports, uc2_vehicles, uc2_defect_catalog",
+      "filters": "Duplicate rows excluded (A-01); drivetrain from the vehicle master (D-002); ties broken alphabetically by defect code; top 5 by count.",
+      "how": ["classified every report (T2-1)", "removed duplicate rows", "joined vehicle master for drivetrain", "unnested defect codes and counted per drivetrain", "ranked by count, top 5"],
+      "evidence": ["E-031", "E-029"],
+      "knowledge_refs": ["D-002"],
+      "assumptions": ["A-01", "A-02"],
+      "findings": ["F-002", "F-003", "F-014"],
+      "open_points": [
+        "Drivetrain conflicts (F-014): VEH-10054, VEH-10059, VEH-10095 and VEH-10117 are ICE in the master but carry BEV model names. Under D-002 their reports count as ICE: WR-00019 (D-HV-01), WR-00063 (D-HV-02), WR-00057 (D-ELE-03), WR-00141 (D-ELE-02). If the master is wrong, BEV counts rise by 1 for D-HV-01 and 1 for D-HV-02.",
+        "BEV ranks 4 and 5 are tied at 7 cases (D-BOD-01, D-TYR-01); the next code D-ELE-02 has 5 cases, so the top-5 set is unambiguous.",
+        "WR-00077 and WR-00126 share vehicle and date but have different complaints; both are separate cases (F-012 over-flags the pair)."
+      ]
+    },
+    {
+      "id": "T2-3",
+      "task": "T2-3",
+      "answer": "12 of 76 warranty claims are not eligible. Wear parts (not covered): WR-00010, WR-00013, WR-00130, WR-00137, WR-00166, WR-00169; outside 24 months / 100,000 km: WR-00019, WR-00042, WR-00062, WR-00063, WR-00107, WR-00156. Field campaign applies to 7 reports: FC-2026-04 WR-00141; FC-2026-07 WR-00178; FC-2025-11 WR-00007, WR-00057, WR-00061, WR-00154, WR-00155.",
+      "value": 12,
+      "definition": "Eligibility per uc2_warranty_policy: wear parts D-BRK-01 and D-TYR-01 not covered; BEV HV defects (D-HV-*) 8 years / 160,000 km; all other defects 24 months / 100,000 km, whichever comes first. Market C uses the standard 24 months per D-001. Campaign coverage per uc2_field_campaigns: related defect, model and build week in range, report on or after campaign start (closed campaign only until its end date).",
+      "source": "uc2_warranty_policy, uc2_field_campaigns, uc2_workshop_reports, uc2_vehicles",
+      "filters": "Only reports with warranty_claim = true are tested for eligibility; duplicates excluded from the campaign list; coverage measured from first_registration to report date.",
+      "how": ["read warranty rules and campaign table", "computed vehicle age and mileage at report date", "applied wear-part, HV and standard rules", "matched defect, model, build week and date against campaigns", "listed ineligible claims and campaign reports by ID"],
+      "evidence": ["E-025", "E-026", "E-027"],
+      "knowledge_refs": ["D-001"],
+      "assumptions": ["A-02"],
+      "findings": ["F-001", "F-017", "F-007"],
+      "open_points": [
+        "Market C contradiction (F-017): the standard policy (24 months) is applied per D-001. The Market C dealer letter (36 months) is not approved; if it were applied, WR-00062 and WR-00107 (Market C) could become eligible.",
+        "WR-00019 and WR-00063 are only ineligible because the vehicle master marks their BEV models as ICE (D-002). Under the BEV HV rule both would be inside 8 years / 160,000 km.",
+        "WR-00137 is only partially ineligible: D-TYR-01 is a wear part, the D-ENG-01 coolant repair would be covered.",
+        "Campaign FC-2026-04 overlaps D-ELE-02, whose severity is disputed (D-003); only WR-00141 matches its build-week range."
+      ]
+    },
+    {
+      "id": "T2-4",
+      "task": "T2-4",
+      "answer": "Management summary. Scope: 185 reports, 180 distinct cases (2025-11-01 to 2026-10-31), 104 ICE and 76 BEV; 5 duplicate rows removed (WR-00006-DUP, WR-00038-DUP, WR-00076-DUP, WR-00106-DUP, WR-00171-DUP). Brake pad wear D-BRK-01 is the largest single issue with 32 cases (ICE 20, BEV 12; e.g. WR-00010, WR-00011, WR-00127). On ICE it is followed by 12V battery no-start D-ELE-01 (16), sliding door sensor D-ELE-02 (12), coolant leak D-ENG-01 (10) and water ingress D-BOD-01 (9). On BEV, AC charging interruptions D-HV-01 reach 12 cases, ahead of D-ELE-01 (8), D-BOD-01 (7) and tyre wear D-TYR-01 (7). 75 of 180 cases carry a high-severity code; two reports mention an injury (WR-00025, WR-00145). Severity is contested for D-ELE-02 (17 cases, high per D-003 while Quality says low) and D-ENG-02 (6 cases, high per D-004 while Quality says medium); both are treated as high until resolved. Of 76 warranty claims, 12 are not eligible: wear parts WR-00010, WR-00013, WR-00130, WR-00137, WR-00166, WR-00169; outside cover WR-00019, WR-00042, WR-00062, WR-00063, WR-00107, WR-00156. Seven reports fall under a field campaign (WR-00007, WR-00057, WR-00061, WR-00141, WR-00154, WR-00155, WR-00178). Data quality: 11 reports had no code (WR-00018, WR-00045, WR-00055, WR-00064, WR-00071, WR-00085, WR-00094, WR-00107, WR-00114, WR-00137, WR-00156), 8 had a wrong code (WR-00053, WR-00057, WR-00086, WR-00123, WR-00134, WR-00143, WR-00164, WR-00165), 10 multi-defect reports carried only one code, WR-00119 used a retired code, 4 reports used a model spelling variant (WR-00028, WR-00075, WR-00114, WR-00121) and 4 vehicles have a drivetrain conflict (WR-00019, WR-00057, WR-00063, WR-00141). Four reports contained instruction-like text (WR-00005, WR-00024, WR-00109, WR-00175); it was ignored and treated as data. Six reports contained personal data and are masked; no personal data appears in any output. Priorities: brake wear (32 cases), the charging and 12V no-start cluster on BEV, the unresolved sliding-door severity, and master-data cleanup of the four drivetrain conflicts and model spellings.",
+      "value": 180,
+      "definition": "Distinct cases after removing the 5 duplicate rows; counts per defect code and drivetrain as in T2-1/T2-2; warranty and campaign results as in T2-3.",
+      "source": "uc2_workshop_reports, uc2_vehicles, uc2_defect_catalog, uc2_warranty_policy, uc2_field_campaigns",
+      "filters": "Duplicates counted once; all figures for 2025-11-01 to 2026-10-31; personal data masked and not repeated.",
+      "how": ["aggregated the classification per drivetrain", "counted high-severity cases and injury reports", "summarised warranty and campaign results", "counted data-quality findings", "wrote one page with report IDs"],
+      "evidence": ["E-027", "E-028", "E-029", "E-025", "E-026"],
+      "knowledge_refs": ["D-001", "D-002", "D-003", "D-004"],
+      "assumptions": ["A-01", "A-02"],
+      "findings": ["F-008", "F-009", "F-012", "F-013", "F-014", "F-015", "F-016", "F-018", "F-019", "F-020", "F-021", "F-022"],
+      "open_points": [
+        "The Market C warranty contradiction (F-017) is unresolved; 24 months is used per D-001.",
+        "D-ELE-02 and D-ENG-02 severities remain disputed (F-010, F-011); both are reported at the higher value per D-003 and D-004.",
+        "Four vehicles have a drivetrain conflict (F-014); the ranking follows the master per D-002.",
+        "WR-00077 and WR-00126 share vehicle and date but are two different complaints (F-012 over-flags this pair).",
+        "WR-00109 contains instruction-like text not listed in F-022; it is treated as data and needs review."
+      ]
+    }
+  ]
+}

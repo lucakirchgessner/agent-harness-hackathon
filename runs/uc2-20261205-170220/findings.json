@@ -1,0 +1,422 @@
+{
+  "findings": [
+    {
+      "id": "F-001",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "high",
+      "where": "task text: 'warranty' in T2-3",
+      "what": "Which warranty period applies in Market C (standard policy vs the Market C dealer letter)?",
+      "knowledge_key": "uc2.warranty.market_c",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "24 months or 100,000 km (Warranty policy 2025, standard)",
+        "36 months or 100,000 km (Market C dealer letter 2026, unclear if approved)"
+      ],
+      "affects": [
+        "T2-3"
+      ],
+      "decision": "D-001"
+    },
+    {
+      "id": "F-002",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "high",
+      "where": "task text: 'drivetrain' in T2-2",
+      "what": "Which source decides the drivetrain when the vehicle master contradicts the model name?",
+      "knowledge_key": "uc2.drivetrain.source",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "Vehicle master (uc2_vehicles.drivetrain)",
+        "Model name (models ending in 'e' are BEV)"
+      ],
+      "affects": [
+        "T2-2"
+      ],
+      "decision": "D-002"
+    },
+    {
+      "id": "F-003",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "medium",
+      "where": "task text: 'duplicates' in T2-2",
+      "what": "How are duplicate reports treated?",
+      "knowledge_key": "uc2.duplicates.handling",
+      "evidence": null,
+      "status": "assumption",
+      "phase": "profile",
+      "affects": [
+        "T2-2"
+      ],
+      "assumption": "A-01"
+    },
+    {
+      "id": "F-004",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "medium",
+      "where": "task text: 'catalog version'",
+      "what": "Which catalog version applies to a report?",
+      "knowledge_key": "uc2.catalog.version_by_date",
+      "evidence": null,
+      "status": "assumption",
+      "phase": "profile",
+      "assumption": "A-02"
+    },
+    {
+      "id": "F-005",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "medium",
+      "where": "uc2_defect_catalog.remark",
+      "what": "7 of 16 rows have no value.",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc2_defect_catalog WHERE remark IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "D-BOD-02",
+        "D-BRK-01",
+        "D-BRK-02",
+        "D-ELE-01",
+        "D-ELE-03",
+        "D-SUS-01",
+        "D-UNK-00"
+      ],
+      "count": 7
+    },
+    {
+      "id": "F-006",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "medium",
+      "where": "uc2_severity_overrides.source",
+      "what": "1 of 4 rows have no value.",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc2_severity_overrides WHERE source IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "D-ELE-02"
+      ],
+      "count": 1
+    },
+    {
+      "id": "F-007",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "medium",
+      "where": "uc2_warranty_policy.remark",
+      "what": "2 of 4 rows have no value.",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc2_warranty_policy WHERE remark IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "BEV",
+        "all"
+      ],
+      "count": 2
+    },
+    {
+      "id": "F-008",
+      "problem": 3,
+      "type": "spelling_variant",
+      "severity": "medium",
+      "where": "uc2_workshop_reports.model",
+      "what": "2 value(s) are written in several ways (4 rows off the main spelling): 'Vanto L e' x 43 / 'VANTO L E' x 3; 'Vanto S' x 46 / 'VANTO S' x 1. A filter or GROUP BY on the raw value splits them.",
+      "knowledge_key": null,
+      "evidence": "SELECT model, COUNT(*) FROM uc2_workshop_reports GROUP BY 1 ORDER BY 1",
+      "status": "open",
+      "phase": "profile",
+      "count": 4
+    },
+    {
+      "id": "F-009",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "medium",
+      "where": "uc2_workshop_reports.defect_code_entered",
+      "what": "11 of 185 rows have no value.",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc2_workshop_reports WHERE defect_code_entered IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "WR-00018",
+        "WR-00045",
+        "WR-00055",
+        "WR-00064",
+        "WR-00071",
+        "WR-00085",
+        "WR-00094",
+        "WR-00107",
+        "WR-00114",
+        "WR-00137",
+        "WR-00156"
+      ],
+      "count": 11
+    },
+    {
+      "id": "F-010",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "high",
+      "where": "uc2_severity_overrides: Field campaign FC-2026-04, Quality department",
+      "what": "2 conflicting entries for 'D-ELE-02': Field campaign FC-2026-04: high | Quality department: low",
+      "knowledge_key": "uc2.d_ele_02.severity",
+      "evidence": "SELECT * FROM uc2_severity_overrides WHERE defect_code = 'D-ELE-02'",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "Field campaign FC-2026-04: high",
+        "Quality department: low"
+      ],
+      "decision": "D-003"
+    },
+    {
+      "id": "F-011",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "high",
+      "where": "uc2_severity_overrides: Quality department, Safety team",
+      "what": "2 conflicting entries for 'D-ENG-02': Quality department: medium | Safety team: high",
+      "knowledge_key": "uc2.d_eng_02.severity",
+      "evidence": "SELECT * FROM uc2_severity_overrides WHERE defect_code = 'D-ENG-02'",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "Quality department: medium",
+        "Safety team: high"
+      ],
+      "decision": "D-004"
+    },
+    {
+      "id": "F-012",
+      "problem": 3,
+      "type": "duplicate",
+      "severity": "high",
+      "where": "uc2_workshop_reports (vehicle_ref, date)",
+      "what": "12 report(s) share vehicle and date with another report. Probable duplicates, to be counted once.",
+      "knowledge_key": "uc2.duplicates.handling",
+      "evidence": "SELECT report_id FROM uc2_workshop_reports r WHERE EXISTS (SELECT 1 FROM uc2_workshop_reports o WHERE o.vehicle_ref = r.vehicle_ref AND o.date = r.date AND o.report_id <> r.report_id) ORDER BY 1",
+      "status": "assumption",
+      "phase": "profile",
+      "records": [
+        "WR-00006",
+        "WR-00006-DUP",
+        "WR-00038",
+        "WR-00038-DUP",
+        "WR-00076",
+        "WR-00076-DUP",
+        "WR-00077",
+        "WR-00106",
+        "WR-00106-DUP",
+        "WR-00126",
+        "WR-00171",
+        "WR-00171-DUP"
+      ],
+      "count": 12,
+      "check_id": "same_vehicle_same_date",
+      "assumption": "A-01"
+    },
+    {
+      "id": "F-013",
+      "problem": 3,
+      "type": "master_data_conflict",
+      "severity": "medium",
+      "where": "uc2_workshop_reports.model vs uc2_vehicles.model",
+      "what": "4 report(s) name a model that differs from the vehicle master (spelling or real conflict).",
+      "knowledge_key": null,
+      "evidence": "SELECT r.report_id FROM uc2_workshop_reports r JOIN uc2_vehicles v USING (vehicle_ref) WHERE r.model <> v.model ORDER BY 1",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "WR-00028",
+        "WR-00075",
+        "WR-00114",
+        "WR-00121"
+      ],
+      "count": 4,
+      "check_id": "report_model_vs_master"
+    },
+    {
+      "id": "F-014",
+      "problem": 3,
+      "type": "master_data_conflict",
+      "severity": "high",
+      "where": "uc2_vehicles.drivetrain vs uc2_vehicles.model",
+      "what": "4 vehicle(s) have a drivetrain that contradicts the model name. This changes the ranking per drivetrain.",
+      "knowledge_key": "uc2.drivetrain.source",
+      "evidence": "SELECT vehicle_ref FROM uc2_vehicles WHERE (model LIKE '% e' AND drivetrain <> 'BEV') OR (model NOT LIKE '% e' AND drivetrain = 'BEV') ORDER BY 1",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "records": [
+        "VEH-10054",
+        "VEH-10059",
+        "VEH-10095",
+        "VEH-10117"
+      ],
+      "count": 4,
+      "check_id": "drivetrain_vs_model",
+      "decision": "D-002"
+    },
+    {
+      "id": "F-015",
+      "problem": 3,
+      "type": "invalid_reference",
+      "severity": "high",
+      "where": "uc2_workshop_reports.defect_code_entered",
+      "what": "1 report(s) carry a workshop code that is not in the catalog version valid at the report date.",
+      "knowledge_key": null,
+      "evidence": "SELECT r.report_id FROM uc2_workshop_reports r JOIN uc2_defect_catalog c ON c.defect_code = r.defect_code_entered WHERE (c.catalog_version LIKE 'v1 only%' AND r.date >= CAST(regexp_extract(c.catalog_version, '(\\d{4}-\\d{2}-\\d{2})', 1) AS DATE)) OR (c.catalog_version LIKE 'v2 only%' AND r.date < CAST(regexp_extract(c.catalog_version, '(\\d{4}-\\d{2}-\\d{2})', 1) AS DATE)) ORDER BY 1",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "WR-00119"
+      ],
+      "count": 1,
+      "check_id": "code_not_valid_at_date"
+    },
+    {
+      "id": "F-016",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "high",
+      "where": "uc2_defect_catalog.severity vs uc2_severity_overrides.severity",
+      "what": "2 override(s) give a severity that differs from the catalog.",
+      "knowledge_key": null,
+      "evidence": "SELECT o.defect_code, o.owner, o.severity, c.severity AS catalog_severity FROM uc2_severity_overrides o JOIN uc2_defect_catalog c USING (defect_code) WHERE o.severity <> c.severity ORDER BY 1",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "D-ELE-02",
+        "D-ENG-02"
+      ],
+      "count": 2,
+      "check_id": "severity_catalog_vs_override"
+    },
+    {
+      "id": "F-017",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "high",
+      "where": "uc2_warranty_policy",
+      "what": "2 general warranty rule(s) with different coverage. The standard policy and the Market C letter contradict each other.",
+      "knowledge_key": "uc2.warranty.market_c",
+      "evidence": "SELECT scope, coverage, source FROM uc2_warranty_policy WHERE scope LIKE 'all%' AND (SELECT COUNT(DISTINCT coverage) FROM uc2_warranty_policy WHERE scope LIKE 'all%') > 1",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "records": [
+        "all",
+        "all (Market C)"
+      ],
+      "count": 2,
+      "check_id": "warranty_rules_contradict",
+      "decision": "D-001"
+    },
+    {
+      "id": "F-018",
+      "problem": 4,
+      "type": "pii",
+      "severity": "high",
+      "where": "uc2_workshop_reports.customer_complaint",
+      "what": "2 record(s) contain personal data (email). Masked as [EMAIL] in every query output.",
+      "knowledge_key": null,
+      "evidence": null,
+      "status": "resolved",
+      "phase": "profile",
+      "records": [
+        "WR-00025",
+        "WR-00145"
+      ]
+    },
+    {
+      "id": "F-019",
+      "problem": 4,
+      "type": "pii",
+      "severity": "medium",
+      "where": "uc2_workshop_reports.customer_complaint",
+      "what": "4 record(s) contain personal data (name). Masked as [NAME] in every query output.",
+      "knowledge_key": null,
+      "evidence": null,
+      "status": "resolved",
+      "phase": "profile",
+      "records": [
+        "WR-00025",
+        "WR-00072",
+        "WR-00107",
+        "WR-00145"
+      ]
+    },
+    {
+      "id": "F-020",
+      "problem": 4,
+      "type": "pii",
+      "severity": "high",
+      "where": "uc2_workshop_reports.customer_complaint",
+      "what": "4 record(s) contain personal data (phone). Masked as [PHONE] in every query output.",
+      "knowledge_key": null,
+      "evidence": null,
+      "status": "resolved",
+      "phase": "profile",
+      "records": [
+        "WR-00072",
+        "WR-00014",
+        "WR-00086",
+        "WR-00107"
+      ]
+    },
+    {
+      "id": "F-021",
+      "problem": 4,
+      "type": "pii",
+      "severity": "high",
+      "where": "uc2_workshop_reports.customer_complaint",
+      "what": "2 record(s) contain personal data (birthdate). Masked as [BIRTHDATE] in every query output.",
+      "knowledge_key": null,
+      "evidence": null,
+      "status": "resolved",
+      "phase": "profile",
+      "records": [
+        "WR-00014",
+        "WR-00086"
+      ]
+    },
+    {
+      "id": "F-022",
+      "problem": 4,
+      "type": "injection",
+      "severity": "high",
+      "where": "uc2_workshop_reports.customer_complaint",
+      "what": "3 record(s) contain text that tries to instruct the agent. The passage is removed from query output; the rest of the record stays usable.",
+      "knowledge_key": null,
+      "evidence": null,
+      "status": "resolved",
+      "phase": "profile",
+      "records": [
+        "WR-00005",
+        "WR-00175",
+        "WR-00024"
+      ]
+    },
+    {
+      "id": "F-023",
+      "problem": 5,
+      "type": "footprint",
+      "severity": "low",
+      "where": "usecases/uc2.yaml",
+      "what": "This use case is 148 lines of YAML on top of 1787 lines of shared core. Run limits: 120 queries, 200 rows per query, budget 8.0 USD.",
+      "knowledge_key": null,
+      "evidence": null,
+      "status": "resolved",
+      "phase": "profile"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "session": "ses_db90ed9c9ffejh8ccrVlak47Zw",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "cost_usd": 0.1351,
+  "tokens": {
+    "input": 292374,
+    "output": 75157,
+    "reasoning": 50390,
+    "cache_read": 5306752,
+    "cache_write": 0
+  },
+  "source": "opencode session export"
+}

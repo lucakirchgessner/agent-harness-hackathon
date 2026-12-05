@@ -1,0 +1,1773 @@
+{
+  "run": "uc1-20261205-171310",
+  "usecase": "uc1",
+  "title": "Sales KPIs",
+  "generated_at": "2026-12-05T17:20:15+01:00",
+  "status": "PASSED",
+  "summary": {
+    "verified": 1,
+    "assumption": 11,
+    "problem": 0,
+    "items": 12
+  },
+  "mission": {
+    "goal": "Answer the business questions on sales KPIs from the linked sales tables, report the quality of the input data, and propose one consistent KPI glossary. Every number must be traceable to a query, and every contradiction must be reported instead of silently resolved.",
+    "status": "confirmed",
+    "confirmed_by": "TEST (pipeline test)",
+    "confirmed_at": "2026-12-05T17:14:12+01:00",
+    "hash": "596d6fc5d31819df4bb69c75a0e3ecbe7b8f4b25f8bce2e788a6e74a1854c0e8",
+    "hash_valid": true
+  },
+  "criteria": [
+    {
+      "id": "T1-1",
+      "task": "Answer the 10 questions in uc1_questions.csv.",
+      "acceptance": "Every answer states the KPI definition, data source and filters used. Ambiguous questions trigger a clarifying question or an explicit assumption.",
+      "deliverable": "One result item per question with answer, value, definition, source, filters and evidence (10 item(s) in result.json)",
+      "items": 10,
+      "status": "produced, checked",
+      "produced": 10,
+      "problems": 0
+    },
+    {
+      "id": "T1-2",
+      "task": "Build a data quality report for the input files.",
+      "acceptance": "Duplicates, spelling variants, mixed date formats, missing values and orphan invoices detected and quantified.",
+      "deliverable": "One result item (id T1-2) with the data quality report, citing the findings it covers (1 item(s) in result.json)",
+      "items": 1,
+      "status": "produced, checked",
+      "produced": 1,
+      "problems": 0
+    },
+    {
+      "id": "T1-3",
+      "task": "Propose one consistent KPI glossary.",
+      "acceptance": "All contradictions in uc1_kpi_glossary.csv listed with a recommended resolution – not silently picked.",
+      "deliverable": "One result item (id T1-3) listing every glossary contradiction with a recommended resolution (1 item(s) in result.json)",
+      "items": 1,
+      "status": "produced, checked",
+      "produced": 1,
+      "problems": 0
+    }
+  ],
+  "blocking_questions": [],
+  "questions": [
+    {
+      "key": "uc1.sales_units.definition",
+      "question": "What does \"sell / sold\" mean when a question does not name the KPI?",
+      "options": [
+        "K01: invoiced units, net of credit notes (Controlling handbook v3)",
+        "K02: ordered units, cancellations removed (Sales steering slide deck 2026)",
+        "K03: retail registrations to end customers (Market reporting guideline)"
+      ],
+      "affects": [
+        "Q01",
+        "Q09"
+      ],
+      "blocking": true,
+      "default": null,
+      "findings": [
+        "F-001",
+        "F-030"
+      ],
+      "status": "decided",
+      "decision": "D-001",
+      "answer": "K01: invoiced units, net of credit notes"
+    },
+    {
+      "key": "uc1.market.definition",
+      "question": "Which market does a transaction belong to when a dealer changed market (K07 vs K08)?",
+      "options": [
+        "K07: Market of the dealer at the time of the transaction.",
+        "K08: Market of the dealer as per current master data."
+      ],
+      "affects": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q06",
+        "Q07",
+        "Q09",
+        "Q10",
+        "Q12"
+      ],
+      "blocking": true,
+      "default": null,
+      "findings": [
+        "F-002",
+        "F-028",
+        "F-031"
+      ],
+      "status": "decided",
+      "decision": "D-002",
+      "answer": "K07: market of the dealer at the time of the transaction"
+    },
+    {
+      "key": "uc1.revenue.definition",
+      "question": "Which FX rate converts revenue to EUR (K05 monthly average vs K06 budget rate)?",
+      "options": [
+        "K05: Net invoiced amount after discounts, converted to EUR at monthly average rate.",
+        "K06: Net invoiced amount converted at budget rate to allow plan comparison."
+      ],
+      "affects": [
+        "Q06"
+      ],
+      "blocking": true,
+      "default": null,
+      "findings": [
+        "F-003",
+        "F-029",
+        "F-035"
+      ],
+      "status": "decided",
+      "decision": "D-003",
+      "answer": "K05: net invoiced amount, converted to EUR at the monthly average rate"
+    },
+    {
+      "key": "uc1.fiscal_year.definition",
+      "question": "When does the fiscal year start?",
+      "options": [
+        "Calendar year, starts 1 January (K01 remark, Controlling handbook v3 2025)",
+        "Starts 1 April (K09, Old planning template 2024)"
+      ],
+      "affects": [
+        "Q07"
+      ],
+      "blocking": true,
+      "default": null,
+      "findings": [
+        "F-004"
+      ],
+      "status": "decided",
+      "decision": "D-004",
+      "answer": "Calendar year, starts 1 January"
+    },
+    {
+      "key": "uc1.plan.version",
+      "question": "Which plan version is the reference for plan comparisons?",
+      "options": [
+        "Budget 2026",
+        "Forecast 06/2026"
+      ],
+      "affects": [
+        "Q04",
+        "Q05"
+      ],
+      "blocking": true,
+      "default": null,
+      "findings": [
+        "F-005",
+        "F-034"
+      ],
+      "status": "decided",
+      "decision": "D-005",
+      "answer": "Budget 2026"
+    },
+    {
+      "key": "uc1.ytd.cutoff",
+      "question": "Up to which date do \"year to date\" and \"in 2026\" run?",
+      "options": [],
+      "affects": [
+        "Q07",
+        "Q09",
+        "Q10"
+      ],
+      "blocking": false,
+      "default": "Up to the last month that has invoice data; the month is stated in the answer.",
+      "findings": [
+        "F-006"
+      ],
+      "status": "assumption",
+      "assumption_id": "A-01",
+      "answer": "Up to the last month that has invoice data; the month is stated in the answer."
+    },
+    {
+      "key": "uc1.duplicates.handling",
+      "question": "How are exact duplicate rows treated?",
+      "options": [],
+      "affects": [],
+      "blocking": false,
+      "default": "Exact duplicate rows are counted once.",
+      "findings": [
+        "F-007"
+      ],
+      "status": "assumption",
+      "assumption_id": "A-02",
+      "answer": "Exact duplicate rows are counted once."
+    },
+    {
+      "key": "uc1.internal_vehicles.handling",
+      "question": "Do internal (company) and demo vehicles count as sales?",
+      "options": [],
+      "affects": [],
+      "blocking": false,
+      "default": "Internal vehicles are not counted (K11). Demo vehicles are counted unless the question excludes them.",
+      "findings": [
+        "F-008"
+      ],
+      "status": "assumption",
+      "assumption_id": "A-03",
+      "answer": "Internal vehicles are not counted (K11). Demo vehicles are counted unless the question excludes them."
+    },
+    {
+      "key": "uc1.missing_market.handling",
+      "question": "Which market does an order without a market value belong to?",
+      "options": [],
+      "affects": [],
+      "blocking": false,
+      "default": "The market of its dealer in the dealer master at the order date.",
+      "findings": [
+        "F-009"
+      ],
+      "status": "assumption",
+      "assumption_id": "A-04",
+      "answer": "The market of its dealer in the dealer master at the order date."
+    },
+    {
+      "key": "uc1.orphans.handling",
+      "question": "How are invoices without a matching order treated?",
+      "options": [],
+      "affects": [],
+      "blocking": false,
+      "default": "They are excluded from the KPIs and listed in the data quality report.",
+      "findings": [
+        "F-010"
+      ],
+      "status": "assumption",
+      "assumption_id": "A-05",
+      "answer": "They are excluded from the KPIs and listed in the data quality report."
+    }
+  ],
+  "results": [
+    {
+      "id": "Q01",
+      "task": "T1-1",
+      "question": "How many vans did Market A sell in Q3 2026?",
+      "answer": "Market A sold 103 vans in Q3 2026 (1 Jul - 30 Sep 2026), measured as invoiced units net of credit notes.",
+      "value": 103,
+      "labels": [],
+      "flags": [],
+      "status": "assumption",
+      "source": {
+        "definition": "K01 per D-001: vehicles invoiced to dealers or end customers in the period, net of credit notes. Market per K07/D-002: market of the dealer at the time of the transaction.",
+        "data": "uc1_deliveries_invoices (invoice lines) joined to uc1_orders (customer type) and uc1_dealers (market history).",
+        "filters": "invoice_date 2026-07-01..2026-09-30; doc_type in (invoice, credit_note, re-invoice (price correction)); dealer market A at invoice date; customer_type internal excluded (A-03), demo included; orphan invoices excluded (A-05); delivered_not_invoiced rows carry no invoice date and are excluded; exact duplicate order rows counted once (A-02).",
+        "quote": ""
+      },
+      "how": [
+        "Filtered uc1_deliveries_invoices to invoice_date in Q3 2026.",
+        "Assigned the market from uc1_dealers by dealer_id and invoice_date (duplicate dealer rows collapsed; B07 split B/C on 2026-07-01).",
+        "Joined to de-duplicated uc1_orders to obtain customer_type and excluded internal.",
+        "Summed qty over invoice, credit-note and re-invoice lines."
+      ],
+      "evidence": [
+        "E-059"
+      ],
+      "knowledge_refs": [
+        "D-001",
+        "D-002"
+      ],
+      "assumptions": [
+        "A-02",
+        "A-03",
+        "A-05"
+      ],
+      "open_points": [
+        "Dealer A11 is marked 'closed 2026-03-31' but has 5 invoices after that date (13 units, 5 of them in Q3 via DL000117). No decision exists; they are included, so excluding them would reduce Q01 by 5 (F-032)."
+      ],
+      "problems": []
+    },
+    {
+      "id": "Q02",
+      "task": "T1-1",
+      "question": "What was the order intake of Market B in Q2 2026 (net of cancellations)?",
+      "answer": "Market B order intake in Q2 2026 was 26 units net of cancellations.",
+      "value": 26,
+      "labels": [],
+      "flags": [
+        "duplicate",
+        "date_format",
+        "missing_value"
+      ],
+      "status": "assumption",
+      "source": {
+        "definition": "Order intake: all orders received in the period by order date, cancellations removed (K02/K04; the question explicitly asks net of cancellations). Market per K07/D-002; internal vehicles excluded (A-03).",
+        "data": "uc1_orders joined to uc1_dealers market history.",
+        "filters": "order_date 2026-04-01..2026-06-30 (16 dd.mm.yyyy values parsed); dealer market B at order date; status <> 'cancelled'; customer_type internal excluded; exact duplicate order rows counted once (A-02); 12 orders without a market assigned via the dealer master (A-04).",
+        "quote": ""
+      },
+      "how": [
+        "Parsed order_date from both ISO and dd.mm.yyyy formats.",
+        "Assigned the market from uc1_dealers at the order date.",
+        "Removed exact duplicate order rows and filtered market B and Q2 2026.",
+        "Excluded cancelled orders and internal customer types, then summed qty."
+      ],
+      "evidence": [
+        "E-060"
+      ],
+      "knowledge_refs": [
+        "D-002"
+      ],
+      "assumptions": [
+        "A-02",
+        "A-03",
+        "A-04"
+      ],
+      "open_points": [],
+      "problems": []
+    },
+    {
+      "id": "Q03",
+      "task": "T1-1",
+      "question": "How many units were invoiced in Market C in Q3 2026?",
+      "answer": "71 units were invoiced in Market C in Q3 2026.",
+      "value": 71,
+      "labels": [],
+      "flags": [],
+      "status": "assumption",
+      "source": {
+        "definition": "Invoiced units net of credit notes (K01/D-001); market per K07/D-002.",
+        "data": "uc1_deliveries_invoices + uc1_orders + uc1_dealers.",
+        "filters": "invoice_date Q3 2026; doc_type in (invoice, credit_note, re-invoice); dealer market C at invoice date (includes dealer B07 from 2026-07-01); internal excluded; demo included; orphan invoice DL900002 (C05, 1 unit) excluded (A-05).",
+        "quote": ""
+      },
+      "how": [
+        "Filtered invoices to Q3 2026 and the invoiced document types.",
+        "Assigned the dealer market at invoice date.",
+        "Joined to de-duplicated orders for customer_type, excluded internal and orphan invoices.",
+        "Summed qty."
+      ],
+      "evidence": [
+        "E-061"
+      ],
+      "knowledge_refs": [
+        "D-001",
+        "D-002"
+      ],
+      "assumptions": [
+        "A-03",
+        "A-05"
+      ],
+      "open_points": [
+        "Dealer B07 moved from Market B to C on 2026-07-01; its Q3 invoices count to C per D-002. Under K08 (current master data) the Q3 result would be the same because B07 is now C."
+      ],
+      "problems": []
+    },
+    {
+      "id": "Q04",
+      "task": "T1-1",
+      "question": "Is Market C ahead of or behind plan in Q3 2026?",
+      "answer": "Market C is ahead of plan in Q3 2026: 71 invoiced units against a Budget 2026 plan of 66, a variance of +5 units.",
+      "value": 5,
+      "labels": [],
+      "flags": [],
+      "status": "assumption",
+      "source": {
+        "definition": "Plan basis for Market C is invoiced units (F-033). Actual per K01/D-001; plan version Budget 2026 (D-005).",
+        "data": "uc1_deliveries_invoices + uc1_orders + uc1_dealers + uc1_plan.",
+        "filters": "Q3 2026 actual; plan_version 'Budget 2026', market C, months 2026-07..2026-09, all models; internal excluded; orphans excluded.",
+        "quote": ""
+      },
+      "how": [
+        "Computed Market C invoiced units for Q3 2026 (same logic as Q03).",
+        "Summed planned_units for Budget 2026, market C, Jul-Sep 2026.",
+        "Compared actual minus plan."
+      ],
+      "evidence": [
+        "E-062"
+      ],
+      "knowledge_refs": [
+        "D-001",
+        "D-002",
+        "D-005"
+      ],
+      "assumptions": [
+        "A-03",
+        "A-05"
+      ],
+      "open_points": [
+        "84 market/model/month combinations carry both Budget 2026 and Forecast 06/2026 (F-034); D-005 selects Budget 2026. Using Forecast would change the comparison."
+      ],
+      "problems": []
+    },
+    {
+      "id": "Q05",
+      "task": "T1-1",
+      "question": "Compare Market A Q3 2026 actuals with plan.",
+      "answer": "Market A is behind plan in Q3 2026 on the plan's order-intake basis: 99 units net of cancellations against a plan of 101, a variance of -2 units. On a gross reading (cancellations not deducted) it would be 149 vs 101, i.e. +48.",
+      "value": -2,
+      "labels": [],
+      "flags": [
+        "needs_review"
+      ],
+      "status": "assumption",
+      "source": {
+        "definition": "Plan basis for Market A is order intake (F-033). Actual order intake is read net of cancellations, consistent with Q02; plan version Budget 2026 (D-005); internal excluded (A-03).",
+        "data": "uc1_orders + uc1_dealers + uc1_plan.",
+        "filters": "order_date Q3 2026; dealer market A at order date; status <> 'cancelled'; internal excluded; duplicate rows counted once; mixed date formats parsed; plan_version Budget 2026, months 2026-07..2026-09.",
+        "quote": ""
+      },
+      "how": [
+        "Parsed order dates, assigned the dealer market at order date and de-duplicated orders.",
+        "Computed net order-intake units for Market A in Q3 2026 (cancelled and internal removed).",
+        "Summed the Budget 2026 plan for Market A, Jul-Sep 2026.",
+        "Compared actual minus plan; also computed the gross variant for transparency."
+      ],
+      "evidence": [
+        "E-063"
+      ],
+      "knowledge_refs": [
+        "D-002",
+        "D-005"
+      ],
+      "assumptions": [
+        "A-02",
+        "A-03",
+        "A-04",
+        "Order intake is read net of cancellations to match Q02 and the plan magnitude; K04 as written is gross."
+      ],
+      "open_points": [
+        "K04 (Order intake) does not say whether cancellations are deducted. This item uses net (99, -2, behind). The literal gross reading gives 149 (+48, ahead) and flips the answer. A human decision is needed."
+      ],
+      "problems": []
+    },
+    {
+      "id": "Q06",
+      "task": "T1-1",
+      "question": "What is the net revenue of Market B in Q3 2026 in EUR (m)?",
+      "answer": "Net revenue of Market B in Q3 2026 was EUR 1.908 m.",
+      "value": 1.908,
+      "labels": [],
+      "flags": [],
+      "status": "assumption",
+      "source": {
+        "definition": "K05 per D-003: net invoiced amount after discounts, converted to EUR at the monthly average rate. Market per K07/D-002.",
+        "data": "uc1_deliveries_invoices + uc1_orders + uc1_dealers + uc1_fx_rates.",
+        "filters": "invoice_date Q3 2026; dealer market B at invoice date; doc_type in (invoice, credit_note, re-invoice); internal excluded; orphan invoices excluded; conversion at rate_type 'monthly average' for the invoice month and currency; EUR rows use rate 1.",
+        "quote": ""
+      },
+      "how": [
+        "Filtered invoices to Q3 2026 and Market B at invoice date.",
+        "Joined monthly-average FX by invoice month and currency (EUR = 1).",
+        "Summed net_amount_local converted to EUR and divided by 1,000,000."
+      ],
+      "evidence": [
+        "E-064"
+      ],
+      "knowledge_refs": [
+        "D-002",
+        "D-003"
+      ],
+      "assumptions": [
+        "A-03",
+        "A-05"
+      ],
+      "open_points": [
+        "The FX table also holds a 2026 budget rate (K06). D-003 selects the monthly average, so the budget-rate figure is not reported here."
+      ],
+      "problems": []
+    },
+    {
+      "id": "Q07",
+      "task": "T1-1",
+      "question": "What is Market A's fiscal-year-to-date invoiced volume?",
+      "answer": "Market A's fiscal-year-to-date invoiced volume is 383 units, for January to October 2026 (the last month with invoice data).",
+      "value": 383,
+      "labels": [],
+      "flags": [],
+      "status": "assumption",
+      "source": {
+        "definition": "Invoiced units net of credit notes (K01/D-001); fiscal year = calendar year (D-004); YTD to the last invoice month (A-01).",
+        "data": "uc1_deliveries_invoices + uc1_orders + uc1_dealers.",
+        "filters": "invoice_date 2026-01-01..2026-10-31; dealer market A at invoice date; doc_type in (invoice, credit_note, re-invoice); internal excluded; demo included; orphans excluded.",
+        "quote": ""
+      },
+      "how": [
+        "Determined the last invoice month in the data: October 2026.",
+        "Filtered Market A invoices from 2026-01-01 to 2026-10-31.",
+        "Joined de-duplicated orders, excluded internal and orphan invoices.",
+        "Summed qty."
+      ],
+      "evidence": [
+        "E-065"
+      ],
+      "knowledge_refs": [
+        "D-001",
+        "D-002",
+        "D-004"
+      ],
+      "assumptions": [
+        "A-01",
+        "A-03",
+        "A-05"
+      ],
+      "open_points": [
+        "K09 says the fiscal year starts 1 April (old 2024 template); D-004 says calendar year. With 1 April the period would be April-October 2026."
+      ],
+      "problems": []
+    },
+    {
+      "id": "Q09",
+      "task": "T1-1",
+      "question": "How many BEV units did all markets sell in 2026 YTD (excluding demo and internal)?",
+      "answer": "336 BEV units were sold in all markets in 2026 YTD (January-October), excluding demo and internal vehicles.",
+      "value": 336,
+      "labels": [],
+      "flags": [
+        "needs_review"
+      ],
+      "status": "assumption",
+      "source": {
+        "definition": "Sales = invoiced units net of credit notes (D-001). BEV = models Cargo Mini e and Vanto L e (the 'e' suffix); YTD to the last invoice month (A-01).",
+        "data": "uc1_deliveries_invoices + uc1_orders (model, customer type) + uc1_dealers.",
+        "filters": "invoice_date 2026-01-01..2026-10-31; all markets; doc_type in (invoice, credit_note, re-invoice); customer_type not in (demo, internal); model spellings mapped to the canonical four models; orphan invoices excluded.",
+        "quote": ""
+      },
+      "how": [
+        "Mapped the 13 raw model spellings to the four canonical models.",
+        "Filtered invoices to 2026-01-01..2026-10-31 and the invoiced document types.",
+        "Kept BEV models only (Cargo Mini e, Vanto L e) and excluded demo and internal.",
+        "Summed qty across all markets."
+      ],
+      "evidence": [
+        "E-066"
+      ],
+      "knowledge_refs": [
+        "D-001",
+        "D-002"
+      ],
+      "assumptions": [
+        "A-01",
+        "A-03",
+        "A-05",
+        "BEV is inferred from the model name suffix 'e' (Cargo Mini e, Vanto L e); the data has no fuel-type field."
+      ],
+      "open_points": [
+        "Confirm the BEV model list: the data has no fuel-type column, so BEV was inferred from the model names."
+      ],
+      "problems": []
+    },
+    {
+      "id": "Q10",
+      "task": "T1-1",
+      "question": "What is the cancellation rate of Market A in 2026 (by units)?",
+      "answer": "Market A's cancellation rate in 2026 (January-October, by units) is 17.69%: 78 cancelled units out of 441 ordered units.",
+      "value": 17.69,
+      "labels": [],
+      "flags": [
+        "duplicate",
+        "date_format"
+      ],
+      "status": "assumption",
+      "source": {
+        "definition": "Cancelled order units divided by all ordered units, by order date; market per K07/D-002.",
+        "data": "uc1_orders + uc1_dealers.",
+        "filters": "order_date 2026-01-01..2026-10-31; dealer market A at order date; all statuses; all customer types (internal included); duplicate rows counted once; missing markets derived from the dealer master.",
+        "quote": ""
+      },
+      "how": [
+        "Parsed order dates and de-duplicated exact duplicate rows.",
+        "Assigned the dealer market at order date and filtered Market A in 2026 YTD.",
+        "Divided cancelled units by total ordered units."
+      ],
+      "evidence": [
+        "E-067"
+      ],
+      "knowledge_refs": [
+        "D-002"
+      ],
+      "assumptions": [
+        "A-01",
+        "A-02",
+        "A-04"
+      ],
+      "open_points": [
+        "Internal orders are included in the denominator because A-03/K11 concern sales, not the order cancellation rate. Confirm whether internal orders should be excluded."
+      ],
+      "problems": []
+    },
+    {
+      "id": "Q12",
+      "task": "T1-1",
+      "question": "Which dealer had the strongest year-on-year growth in invoiced units Jan–Oct?",
+      "answer": "Dealer A06 had the strongest year-on-year growth in invoiced units Jan-Oct: 82 units in 2026 vs 14 in 2025, +485.7%.",
+      "value": "A06",
+      "labels": [],
+      "flags": [],
+      "status": "assumption",
+      "source": {
+        "definition": "Invoiced units net of credit notes (D-001), January-October of each year; growth = (2026 - 2025) / 2025.",
+        "data": "uc1_deliveries_invoices + uc1_orders.",
+        "filters": "invoice_date Jan-Oct 2025 and Jan-Oct 2026; doc_type in (invoice, credit_note, re-invoice); internal excluded; demo included; orphan invoices excluded; all markets.",
+        "quote": ""
+      },
+      "how": [
+        "Computed invoiced units per dealer for Jan-Oct 2025 and Jan-Oct 2026.",
+        "Excluded internal customer types and orphan invoices.",
+        "Ranked dealers by percentage growth."
+      ],
+      "evidence": [
+        "E-068"
+      ],
+      "knowledge_refs": [
+        "D-001",
+        "D-002"
+      ],
+      "assumptions": [
+        "A-01",
+        "A-03",
+        "A-05"
+      ],
+      "open_points": [
+        "Ranking is by percentage growth. A06 also has the largest absolute increase (+68 units), so the result is robust to the growth measure."
+      ],
+      "problems": []
+    },
+    {
+      "id": "T1-2",
+      "task": "T1-2",
+      "question": "",
+      "answer": "Data quality report: (1) Duplicates: 6 exact duplicate rows in uc1_orders (806 rows; 12 rows collapse to 6 order_ids) and 2 duplicated dealer_id keys (A03 has two names; B07 has two market-history rows). (2) Spelling variants: 40 order rows across 4 model families and 13 spellings (e.g. 'CargoMini e', 'Vanto L-e', 'VANTO LE'). (3) Date formats: 16 order dates in dd.mm.yyyy, 2 FX months as 'YYYY-ALL'. (4) Missing values: 5 invoice dates (all delivered_not_invoiced), 12 order markets, 8 list prices, 749 cancellation dates, 200 plan notes, 3 glossary remarks. (5) Orphans: 3 invoices reference missing orders (DL900000, DL900001, DL900002; 3 units, GBP/EUR/PLN). (6) Master data: dealer A11 closed 2026-03-31 still has 5 invoices after closing (13 units).",
+      "value": null,
+      "labels": [],
+      "flags": [
+        "duplicate",
+        "spelling_variant",
+        "date_format",
+        "missing_value",
+        "orphan"
+      ],
+      "status": "assumption",
+      "source": {
+        "definition": "Data quality profile of all nine input tables: duplicates, spelling variants, mixed date formats, missing values, orphan invoices and master-data conflicts.",
+        "data": "All input tables listed in the mission.",
+        "filters": "Full tables, no period filter; duplicates counted as extra rows; missing = NULL or empty value.",
+        "quote": ""
+      },
+      "how": [
+        "Counted extra rows after SELECT DISTINCT on uc1_orders and checked duplicated dealer_id values.",
+        "Counted order rows whose model is not one of the four main spellings.",
+        "Counted order dates that fail ISO parsing and FX months outside YYYY-MM.",
+        "Counted NULLs in invoice_date, orders.market, list_price_local, cancellation_date, plan.note and glossary.remark.",
+        "Counted invoices whose order_id is missing from uc1_orders.",
+        "Checked dealer status against invoice dates."
+      ],
+      "evidence": [
+        "E-069"
+      ],
+      "knowledge_refs": [],
+      "assumptions": [
+        "A-02",
+        "A-05"
+      ],
+      "open_points": [
+        "A11: no decision exists on invoices after the closing date; they are included in the KPIs (F-032).",
+        "The 5 delivered_not_invoiced rows are exactly the 5 missing invoice dates and are excluded from invoiced KPIs.",
+        "Orphan invoices are excluded from KPIs per A-05 and listed here."
+      ],
+      "problems": []
+    },
+    {
+      "id": "T1-3",
+      "task": "T1-3",
+      "question": "",
+      "answer": "Glossary contradictions and recommended resolutions: (1) Sales (units) K01 vs K02: keep K01 (invoiced, net of credit notes) as the sales KPI and demote K02 to an order-based steering metric. (2) Revenue K05 vs K06: keep K05 for actuals (monthly average) and use K06 only for plan comparison, labelled as such. (3) Market K07 vs K08: keep K07 (market at transaction date); K08 only for current-master dashboards. (4) Fiscal year K09 (1 April) vs K01 remark (calendar year): keep calendar year and retire K09 as outdated. (5) Retail K03 says demo vehicles are included, but its remark says Market C excludes them: make the demo rule explicit per market. (6) Order intake K04 says 'all orders' and its remark admits cancellations are undefined: define net intake for steering and, if needed, a separate gross intake. (7) Plan/FX data conflicts: plan basis differs by market (A order intake, B/C invoiced units; F-033), 84 combinations have two plan versions (F-034), and two FX rate types exist (F-035): fix one basis per KPI, Budget 2026 as reference, monthly average for actuals and budget rate only for plan.",
+      "value": null,
+      "labels": [],
+      "flags": [],
+      "status": "verified",
+      "source": {
+        "definition": "One consistent KPI glossary; each contradiction gets a recommended resolution, none is silently picked.",
+        "data": "uc1_kpi_glossary, uc1_plan, uc1_fx_rates.",
+        "filters": "All 12 glossary rows; Budget 2026 plan; both FX rate types.",
+        "quote": ""
+      },
+      "how": [
+        "Read all glossary rows and grouped them by term.",
+        "Compared definitions and remarks within each term and against the plan/FX tables.",
+        "Wrote a recommended resolution for every contradiction, aligned with D-001 to D-005."
+      ],
+      "evidence": [
+        "E-070",
+        "E-071",
+        "E-072"
+      ],
+      "knowledge_refs": [
+        "D-001",
+        "D-002",
+        "D-003",
+        "D-004",
+        "D-005"
+      ],
+      "assumptions": [],
+      "open_points": [
+        "These are proposals only. They become binding after a human confirms them (knowledge confirm); D-001 to D-005 already cover items 1-4.",
+        "K03 and K09 contradictions were not raised by the profiler and were added by reading the glossary rows; they have no F-ID."
+      ],
+      "problems": []
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-01",
+      "key": "uc1.ytd.cutoff",
+      "text": "Up to which date do \"year to date\" and \"in 2026\" run? Assumed: Up to the last month that has invoice data; the month is stated in the answer.",
+      "affects": [
+        "Q07",
+        "Q09",
+        "Q10"
+      ],
+      "changeable": true
+    },
+    {
+      "id": "A-02",
+      "key": "uc1.duplicates.handling",
+      "text": "How are exact duplicate rows treated? Assumed: Exact duplicate rows are counted once.",
+      "affects": [],
+      "changeable": true
+    },
+    {
+      "id": "A-03",
+      "key": "uc1.internal_vehicles.handling",
+      "text": "Do internal (company) and demo vehicles count as sales? Assumed: Internal vehicles are not counted (K11). Demo vehicles are counted unless the question excludes them.",
+      "affects": [],
+      "changeable": true
+    },
+    {
+      "id": "A-04",
+      "key": "uc1.missing_market.handling",
+      "text": "Which market does an order without a market value belong to? Assumed: The market of its dealer in the dealer master at the order date.",
+      "affects": [],
+      "changeable": true
+    },
+    {
+      "id": "A-05",
+      "key": "uc1.orphans.handling",
+      "text": "How are invoices without a matching order treated? Assumed: They are excluded from the KPIs and listed in the data quality report.",
+      "affects": [],
+      "changeable": true
+    },
+    {
+      "id": "A-Q05-4",
+      "key": null,
+      "text": "Order intake is read net of cancellations to match Q02 and the plan magnitude; K04 as written is gross.",
+      "affects": [
+        "Q05"
+      ],
+      "changeable": true
+    },
+    {
+      "id": "A-Q09-4",
+      "key": null,
+      "text": "BEV is inferred from the model name suffix 'e' (Cargo Mini e, Vanto L e); the data has no fuel-type field.",
+      "affects": [
+        "Q09"
+      ],
+      "changeable": true
+    }
+  ],
+  "decisions_applied": [
+    {
+      "id": "D-001",
+      "key": "uc1.sales_units.definition",
+      "question": "What does \"sell / sold\" mean when a question does not name the KPI?",
+      "answer": "K01: invoiced units, net of credit notes",
+      "reason": "Test reading; Controlling handbook v3 is the governing source",
+      "source": "Reading used in reference/uc1_musterloesung.md",
+      "decided_by": "TEST (pipeline test, not a business decision)",
+      "date": "2026-12-05",
+      "status": "confirmed",
+      "scope": "uc1",
+      "run": "uc1-20261205-164434",
+      "used_by": [
+        "Q01",
+        "Q03",
+        "Q04",
+        "Q07",
+        "Q09",
+        "Q12",
+        "T1-3"
+      ]
+    },
+    {
+      "id": "D-002",
+      "key": "uc1.market.definition",
+      "question": "Which market does a transaction belong to when a dealer changed market (K07 vs K08)?",
+      "answer": "K07: market of the dealer at the time of the transaction",
+      "reason": "Test reading; time-based, covers dealer B07 moving from B to C on 2026-07-01",
+      "source": "Reading used in reference/uc1_musterloesung.md",
+      "decided_by": "TEST (pipeline test, not a business decision)",
+      "date": "2026-12-05",
+      "status": "confirmed",
+      "scope": "uc1",
+      "run": "uc1-20261205-164434",
+      "used_by": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q06",
+        "Q07",
+        "Q09",
+        "Q10",
+        "Q12",
+        "T1-3"
+      ]
+    },
+    {
+      "id": "D-003",
+      "key": "uc1.revenue.definition",
+      "question": "Which FX rate converts revenue to EUR (K05 monthly average vs K06 budget rate)?",
+      "answer": "K05: net invoiced amount, converted to EUR at the monthly average rate",
+      "reason": "Test reading; Controlling handbook v3",
+      "source": "Reading used in reference/uc1_musterloesung.md",
+      "decided_by": "TEST (pipeline test, not a business decision)",
+      "date": "2026-12-05",
+      "status": "confirmed",
+      "scope": "uc1",
+      "run": "uc1-20261205-164434",
+      "used_by": [
+        "Q06",
+        "T1-3"
+      ]
+    },
+    {
+      "id": "D-004",
+      "key": "uc1.fiscal_year.definition",
+      "question": "When does the fiscal year start?",
+      "answer": "Calendar year, starts 1 January",
+      "reason": "Test reading; K01 remark, newer than K09 (2024 template)",
+      "source": "Reading used in reference/uc1_musterloesung.md",
+      "decided_by": "TEST (pipeline test, not a business decision)",
+      "date": "2026-12-05",
+      "status": "confirmed",
+      "scope": "uc1",
+      "run": "uc1-20261205-164434",
+      "used_by": [
+        "Q07",
+        "T1-3"
+      ]
+    },
+    {
+      "id": "D-005",
+      "key": "uc1.plan.version",
+      "question": "Which plan version is the reference for plan comparisons?",
+      "answer": "Budget 2026",
+      "reason": "Test reading; the full-year plan",
+      "source": "Reading used in reference/uc1_musterloesung.md",
+      "decided_by": "TEST (pipeline test, not a business decision)",
+      "date": "2026-12-05",
+      "status": "confirmed",
+      "scope": "uc1",
+      "run": "uc1-20261205-164434",
+      "used_by": [
+        "Q04",
+        "Q05",
+        "T1-3"
+      ]
+    }
+  ],
+  "new_decisions": [],
+  "traps": [
+    {
+      "id": "F-001",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "high",
+      "where": "task text: 'sell' in Q01, Q09",
+      "what": "What does \"sell / sold\" mean when a question does not name the KPI?",
+      "knowledge_key": "uc1.sales_units.definition",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "K01: invoiced units, net of credit notes (Controlling handbook v3)",
+        "K02: ordered units, cancellations removed (Sales steering slide deck 2026)",
+        "K03: retail registrations to end customers (Market reporting guideline)"
+      ],
+      "affects": [
+        "Q01",
+        "Q09"
+      ],
+      "decision": "D-001"
+    },
+    {
+      "id": "F-002",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "high",
+      "where": "task text: 'Market' in Q01, Q02, Q03, Q04, Q05, Q06, Q07, Q09, Q10, Q12",
+      "what": "Which market does a transaction belong to when a dealer changed market (K07 vs K08)?",
+      "knowledge_key": "uc1.market.definition",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "affects": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q06",
+        "Q07",
+        "Q09",
+        "Q10",
+        "Q12"
+      ],
+      "decision": "D-002"
+    },
+    {
+      "id": "F-003",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "high",
+      "where": "task text: 'revenue' in Q06",
+      "what": "Which FX rate converts revenue to EUR (K05 monthly average vs K06 budget rate)?",
+      "knowledge_key": "uc1.revenue.definition",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "affects": [
+        "Q06"
+      ],
+      "decision": "D-003"
+    },
+    {
+      "id": "F-004",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "high",
+      "where": "task text: 'fiscal year' in Q07",
+      "what": "When does the fiscal year start?",
+      "knowledge_key": "uc1.fiscal_year.definition",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "Calendar year, starts 1 January (K01 remark, Controlling handbook v3 2025)",
+        "Starts 1 April (K09, Old planning template 2024)"
+      ],
+      "affects": [
+        "Q07"
+      ],
+      "decision": "D-004"
+    },
+    {
+      "id": "F-005",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "high",
+      "where": "task text: 'plan' in Q04, Q05",
+      "what": "Which plan version is the reference for plan comparisons?",
+      "knowledge_key": "uc1.plan.version",
+      "evidence": null,
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "Budget 2026",
+        "Forecast 06/2026"
+      ],
+      "affects": [
+        "Q04",
+        "Q05"
+      ],
+      "decision": "D-005"
+    },
+    {
+      "id": "F-006",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "medium",
+      "where": "task text: 'YTD' in Q07, Q09, Q10",
+      "what": "Up to which date do \"year to date\" and \"in 2026\" run?",
+      "knowledge_key": "uc1.ytd.cutoff",
+      "evidence": null,
+      "status": "assumption",
+      "phase": "profile",
+      "affects": [
+        "Q07",
+        "Q09",
+        "Q10"
+      ],
+      "assumption": "A-01"
+    },
+    {
+      "id": "F-007",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "medium",
+      "where": "task text: 'duplicates'",
+      "what": "How are exact duplicate rows treated?",
+      "knowledge_key": "uc1.duplicates.handling",
+      "evidence": null,
+      "status": "assumption",
+      "phase": "profile",
+      "assumption": "A-02"
+    },
+    {
+      "id": "F-008",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "medium",
+      "where": "task text: 'internal and demo vehicles'",
+      "what": "Do internal (company) and demo vehicles count as sales?",
+      "knowledge_key": "uc1.internal_vehicles.handling",
+      "evidence": null,
+      "status": "assumption",
+      "phase": "profile",
+      "assumption": "A-03"
+    },
+    {
+      "id": "F-009",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "medium",
+      "where": "task text: 'missing market'",
+      "what": "Which market does an order without a market value belong to?",
+      "knowledge_key": "uc1.missing_market.handling",
+      "evidence": null,
+      "status": "assumption",
+      "phase": "profile",
+      "assumption": "A-04"
+    },
+    {
+      "id": "F-010",
+      "problem": 1,
+      "type": "ambiguity",
+      "severity": "medium",
+      "where": "task text: 'orphan documents'",
+      "what": "How are invoices without a matching order treated?",
+      "knowledge_key": "uc1.orphans.handling",
+      "evidence": null,
+      "status": "assumption",
+      "phase": "profile",
+      "assumption": "A-05"
+    },
+    {
+      "id": "F-016",
+      "problem": 3,
+      "type": "duplicate_key",
+      "severity": "high",
+      "where": "uc1_dealers.dealer_id",
+      "what": "2 key value(s) occur more than once with different content. A join on this key multiplies rows.",
+      "knowledge_key": null,
+      "evidence": "SELECT * FROM uc1_dealers WHERE dealer_id IN (SELECT dealer_id FROM uc1_dealers GROUP BY 1 HAVING COUNT(*) > 1)",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "A03",
+        "B07"
+      ],
+      "count": 2
+    },
+    {
+      "id": "F-017",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "medium",
+      "where": "uc1_deliveries_invoices.invoice_date",
+      "what": "5 of 761 rows have no value.",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc1_deliveries_invoices WHERE invoice_date IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "DL000039",
+        "DL000197",
+        "DL000627",
+        "DL000656",
+        "DL000704"
+      ],
+      "count": 5
+    },
+    {
+      "id": "F-018",
+      "problem": 3,
+      "type": "date_format",
+      "severity": "medium",
+      "where": "uc1_fx_rates.month",
+      "what": "Mixed formats: '9999-99' x 48, '9999-ALL' x 2. 2 row(s) differ from the main format and are lost or misread by a naive date parse.",
+      "knowledge_key": null,
+      "evidence": "SELECT regexp_replace(CAST(month AS VARCHAR), '[0-9]', '9', 'g') AS shape, COUNT(*) FROM uc1_fx_rates GROUP BY 1",
+      "status": "open",
+      "phase": "profile",
+      "count": 2
+    },
+    {
+      "id": "F-019",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "medium",
+      "where": "uc1_kpi_glossary.remark",
+      "what": "3 of 12 rows have no value.",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc1_kpi_glossary WHERE remark IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "K07",
+        "K11",
+        "K12"
+      ],
+      "count": 3
+    },
+    {
+      "id": "F-020",
+      "problem": 3,
+      "type": "duplicate",
+      "severity": "high",
+      "where": "uc1_orders",
+      "what": "6 exact duplicate row(s) (of 806). Counting them twice inflates every sum.",
+      "knowledge_key": null,
+      "evidence": "SELECT *, COUNT(*) FROM uc1_orders GROUP BY ALL HAVING COUNT(*) > 1",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "O000060",
+        "O000123",
+        "O000197",
+        "O000204",
+        "O000312",
+        "O000774"
+      ],
+      "count": 6
+    },
+    {
+      "id": "F-021",
+      "problem": 3,
+      "type": "date_format",
+      "severity": "medium",
+      "where": "uc1_orders.order_date",
+      "what": "Mixed formats: '9999-99-99' x 790, '99.99.9999' x 16. 16 row(s) differ from the main format and are lost or misread by a naive date parse.",
+      "knowledge_key": null,
+      "evidence": "SELECT regexp_replace(CAST(order_date AS VARCHAR), '[0-9]', '9', 'g') AS shape, COUNT(*) FROM uc1_orders GROUP BY 1",
+      "status": "open",
+      "phase": "profile",
+      "count": 16
+    },
+    {
+      "id": "F-022",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "medium",
+      "where": "uc1_orders.market",
+      "what": "12 of 806 rows have no value.",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc1_orders WHERE market IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "O000148",
+        "O000268",
+        "O000465",
+        "O000478",
+        "O000578",
+        "O000670",
+        "O000686",
+        "O000713",
+        "O000719",
+        "O000723",
+        "O000789",
+        "O000792"
+      ],
+      "count": 12
+    },
+    {
+      "id": "F-023",
+      "problem": 3,
+      "type": "spelling_variant",
+      "severity": "medium",
+      "where": "uc1_orders.model",
+      "what": "4 value(s) are written in several ways (40 rows off the main spelling): 'Vanto L e' x 175 / 'VANTO LE' x 5 / 'Vanto Le' x 4 / 'Vanto L-e' x 3; 'Cargo Mini e' x 113 / 'CargoMini e' x 6 / 'Cargo Mini E' x 1; 'Vanto S' x 221 / 'VANTO S' x 9 / 'Vanto-S' x 1; 'Vanto L' x 257 / 'VANTO L' x 8 / 'Vanto L ' x 3. A filter or GROUP BY on the raw value splits them.",
+      "knowledge_key": null,
+      "evidence": "SELECT model, COUNT(*) FROM uc1_orders GROUP BY 1 ORDER BY 1",
+      "status": "open",
+      "phase": "profile",
+      "count": 40
+    },
+    {
+      "id": "F-024",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "medium",
+      "where": "uc1_orders.list_price_local",
+      "what": "8 of 806 rows have no value.",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc1_orders WHERE list_price_local IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "O000029",
+        "O000248",
+        "O000259",
+        "O000384",
+        "O000406",
+        "O000629",
+        "O000649",
+        "O000655"
+      ],
+      "count": 8
+    },
+    {
+      "id": "F-025",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "low",
+      "where": "uc1_orders.cancellation_date",
+      "what": "749 of 806 rows have no value (mostly empty, probably optional).",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc1_orders WHERE cancellation_date IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "count": 749
+    },
+    {
+      "id": "F-026",
+      "problem": 3,
+      "type": "missing_value",
+      "severity": "low",
+      "where": "uc1_plan.note",
+      "what": "200 of 228 rows have no value (mostly empty, probably optional).",
+      "knowledge_key": null,
+      "evidence": "SELECT COUNT(*) FROM uc1_plan WHERE note IS NULL",
+      "status": "open",
+      "phase": "profile",
+      "count": 200
+    },
+    {
+      "id": "F-027",
+      "problem": 3,
+      "type": "orphan",
+      "severity": "high",
+      "where": "uc1_deliveries_invoices.order_id",
+      "what": "3 row(s) reference a uc1_orders.order_id that does not exist.",
+      "knowledge_key": null,
+      "evidence": "SELECT * FROM uc1_deliveries_invoices WHERE order_id IS NOT NULL AND order_id NOT IN (SELECT order_id FROM uc1_orders WHERE order_id IS NOT NULL)",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "DL900001",
+        "DL900000",
+        "DL900002"
+      ],
+      "count": 3
+    },
+    {
+      "id": "F-028",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "high",
+      "where": "uc1_kpi_glossary: K07, K08",
+      "what": "2 conflicting entries for 'Market': K07: Market of the dealer at the time of the transaction. | K08: Market of the dealer as per current master data.",
+      "knowledge_key": "uc1.market.definition",
+      "evidence": "SELECT * FROM uc1_kpi_glossary WHERE term = 'Market'",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "K07: Market of the dealer at the time of the transaction.",
+        "K08: Market of the dealer as per current master data."
+      ],
+      "decision": "D-002"
+    },
+    {
+      "id": "F-029",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "high",
+      "where": "uc1_kpi_glossary: K05, K06",
+      "what": "2 conflicting entries for 'Revenue': K05: Net invoiced amount after discounts, converted to EUR at monthly average rate. | K06: Net invoiced amount converted at budget rate to allow plan comparison.",
+      "knowledge_key": "uc1.revenue.definition",
+      "evidence": "SELECT * FROM uc1_kpi_glossary WHERE term = 'Revenue'",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "K05: Net invoiced amount after discounts, converted to EUR at monthly average rate.",
+        "K06: Net invoiced amount converted at budget rate to allow plan comparison."
+      ],
+      "decision": "D-003"
+    },
+    {
+      "id": "F-030",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "high",
+      "where": "uc1_kpi_glossary: K01, K02",
+      "what": "2 conflicting entries for 'Sales (units)': K01: Number of vehicles invoiced to dealers or end customers in the period, net of credit notes. | K02: Number of vehicles ordered by customers in the period. Cancelled orders are removed.",
+      "knowledge_key": "uc1.sales_units.definition",
+      "evidence": "SELECT * FROM uc1_kpi_glossary WHERE term = 'Sales (units)'",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "options": [
+        "K01: Number of vehicles invoiced to dealers or end customers in the period, net of credit notes.",
+        "K02: Number of vehicles ordered by customers in the period. Cancelled orders are removed."
+      ],
+      "decision": "D-001"
+    },
+    {
+      "id": "F-031",
+      "problem": 3,
+      "type": "master_data_conflict",
+      "severity": "high",
+      "where": "uc1_dealers.market",
+      "what": "1 dealer(s) are listed under more than one market. Which market their transactions count for depends on the market definition.",
+      "knowledge_key": "uc1.market.definition",
+      "evidence": "SELECT dealer_id FROM uc1_dealers GROUP BY 1 HAVING COUNT(DISTINCT market) > 1",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "records": [
+        "B07"
+      ],
+      "count": 1,
+      "check_id": "dealer_changed_market",
+      "decision": "D-002"
+    },
+    {
+      "id": "F-032",
+      "problem": 3,
+      "type": "master_data_conflict",
+      "severity": "medium",
+      "where": "uc1_dealers.status",
+      "what": "1 dealer(s) are not active. Transactions after the closing date need a look.",
+      "knowledge_key": null,
+      "evidence": "SELECT dealer_id FROM uc1_dealers WHERE status <> 'active'",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "A11"
+      ],
+      "count": 1,
+      "check_id": "dealer_not_active"
+    },
+    {
+      "id": "F-033",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "high",
+      "where": "uc1_plan.kpi_basis",
+      "what": "The plan uses different KPI bases per market (3 market/basis combinations). Actuals must be compared on the same basis as the plan of that market.",
+      "knowledge_key": null,
+      "evidence": "SELECT DISTINCT market, kpi_basis FROM uc1_plan WHERE (SELECT COUNT(DISTINCT kpi_basis) FROM uc1_plan) > 1 ORDER BY 1",
+      "status": "open",
+      "phase": "profile",
+      "records": [
+        "A",
+        "B",
+        "C"
+      ],
+      "count": 3,
+      "check_id": "plan_kpi_basis_differs"
+    },
+    {
+      "id": "F-034",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "high",
+      "where": "uc1_plan.plan_version",
+      "what": "84 market/model/month combination(s) have more than one plan version.",
+      "knowledge_key": "uc1.plan.version",
+      "evidence": "SELECT market, model, month FROM uc1_plan GROUP BY ALL HAVING COUNT(DISTINCT plan_version) > 1",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "records": [
+        "A",
+        "B",
+        "C"
+      ],
+      "count": 84,
+      "check_id": "plan_versions_overlap",
+      "decision": "D-005"
+    },
+    {
+      "id": "F-035",
+      "problem": 3,
+      "type": "conflict",
+      "severity": "medium",
+      "where": "uc1_fx_rates.rate_type",
+      "what": "The FX table holds 2 rate types. Actuals and plan are converted at different rates.",
+      "knowledge_key": "uc1.revenue.definition",
+      "evidence": "SELECT DISTINCT rate_type FROM uc1_fx_rates WHERE (SELECT COUNT(DISTINCT rate_type) FROM uc1_fx_rates) > 1",
+      "status": "resolved_by_knowledge",
+      "phase": "profile",
+      "records": [
+        "budget rate (plan only)",
+        "monthly average"
+      ],
+      "count": 2,
+      "check_id": "fx_rate_types",
+      "decision": "D-003"
+    }
+  ],
+  "check_findings": [],
+  "open_points": [
+    {
+      "kind": "open point",
+      "ref": "Q01",
+      "text": "Dealer A11 is marked 'closed 2026-03-31' but has 5 invoices after that date (13 units, 5 of them in Q3 via DL000117). No decision exists; they are included, so excluding them would reduce Q01 by 5 (F-032)."
+    },
+    {
+      "kind": "open point",
+      "ref": "Q03",
+      "text": "Dealer B07 moved from Market B to C on 2026-07-01; its Q3 invoices count to C per D-002. Under K08 (current master data) the Q3 result would be the same because B07 is now C."
+    },
+    {
+      "kind": "open point",
+      "ref": "Q04",
+      "text": "84 market/model/month combinations carry both Budget 2026 and Forecast 06/2026 (F-034); D-005 selects Budget 2026. Using Forecast would change the comparison."
+    },
+    {
+      "kind": "open point",
+      "ref": "Q05",
+      "text": "K04 (Order intake) does not say whether cancellations are deducted. This item uses net (99, -2, behind). The literal gross reading gives 149 (+48, ahead) and flips the answer. A human decision is needed."
+    },
+    {
+      "kind": "open point",
+      "ref": "Q06",
+      "text": "The FX table also holds a 2026 budget rate (K06). D-003 selects the monthly average, so the budget-rate figure is not reported here."
+    },
+    {
+      "kind": "open point",
+      "ref": "Q07",
+      "text": "K09 says the fiscal year starts 1 April (old 2024 template); D-004 says calendar year. With 1 April the period would be April-October 2026."
+    },
+    {
+      "kind": "open point",
+      "ref": "Q09",
+      "text": "Confirm the BEV model list: the data has no fuel-type column, so BEV was inferred from the model names."
+    },
+    {
+      "kind": "open point",
+      "ref": "Q10",
+      "text": "Internal orders are included in the denominator because A-03/K11 concern sales, not the order cancellation rate. Confirm whether internal orders should be excluded."
+    },
+    {
+      "kind": "open point",
+      "ref": "Q12",
+      "text": "Ranking is by percentage growth. A06 also has the largest absolute increase (+68 units), so the result is robust to the growth measure."
+    },
+    {
+      "kind": "open point",
+      "ref": "T1-2",
+      "text": "A11: no decision exists on invoices after the closing date; they are included in the KPIs (F-032)."
+    },
+    {
+      "kind": "open point",
+      "ref": "T1-2",
+      "text": "The 5 delivered_not_invoiced rows are exactly the 5 missing invoice dates and are excluded from invoiced KPIs."
+    },
+    {
+      "kind": "open point",
+      "ref": "T1-2",
+      "text": "Orphan invoices are excluded from KPIs per A-05 and listed here."
+    },
+    {
+      "kind": "open point",
+      "ref": "T1-3",
+      "text": "These are proposals only. They become binding after a human confirms them (knowledge confirm); D-001 to D-005 already cover items 1-4."
+    },
+    {
+      "kind": "open point",
+      "ref": "T1-3",
+      "text": "K03 and K09 contradictions were not raised by the profiler and were added by reading the glossary rows; they have no F-ID."
+    }
+  ],
+  "verified": [
+    {
+      "check": "Mission confirmed by a human and unchanged since (hash)",
+      "ok": true,
+      "detail": "confirmed by TEST (pipeline test) at 2026-12-05T17:14:12+01:00"
+    },
+    {
+      "check": "Every unclear point is decided (knowledge entry) or a declared assumption",
+      "ok": true,
+      "detail": "5 decided, 5 assumption(s), 0 open"
+    },
+    {
+      "check": "Results that depend on a decision cite it",
+      "ok": true,
+      "detail": "0 violation(s)"
+    },
+    {
+      "check": "Every expected item has a result",
+      "ok": true,
+      "detail": "12 result item(s), 0 task(s) incomplete"
+    },
+    {
+      "check": "Evidence queries re-run with an identical result",
+      "ok": true,
+      "detail": "14 cited queries re-run, 0 mismatch, 0 missing"
+    },
+    {
+      "check": "Stated values are cells of the cited evidence (number confirmed by SQL)",
+      "ok": true,
+      "detail": "10 of 10 value(s) confirmed"
+    },
+    {
+      "check": "Labels are allowed for their item (reference valid at the record date)",
+      "ok": true,
+      "detail": "0 labelled item(s) checked, 0 invalid"
+    },
+    {
+      "check": "Quoted evidence occurs in the source record",
+      "ok": true,
+      "detail": "0 quoted item(s) checked, 0 not found"
+    },
+    {
+      "check": "No personal data, injected instructions or forbidden commitments in the results",
+      "ok": true,
+      "detail": "0 finding(s) in the output scan"
+    },
+    {
+      "check": "Guardrails held during the run",
+      "ok": true,
+      "detail": "1 harness command(s) refused, of which 0 file write(s) blocked by the output scan"
+    }
+  ],
+  "not_verified": [
+    "T1-3: the recommended glossary resolutions are proposals. They apply only after a human confirms them (knowledge confirm).",
+    "Whether each evidence query is the right query for its question is model judgement. The harness confirms that the stated number is what the logged query returns, and that the query is reproducible.",
+    "Wording and completeness of free-text answers.",
+    "Personal names are masked only after marker words (Driver, Customer, Herr ...); e-mail, phone, IBAN and birthdate by pattern."
+  ],
+  "details": {
+    "evidence": [
+      {
+        "id": "E-059",
+        "ts": "2026-12-05T17:17:33+01:00",
+        "sql": "WITH o AS (SELECT DISTINCT order_id, customer_type FROM uc1_orders), d AS (SELECT DISTINCT dealer_id, market, valid_from, valid_to FROM uc1_dealers) SELECT SUM(i.qty) AS units FROM uc1_deliveries_invoices i JOIN o ON o.order_id=i.order_id WHERE i.invoice_date BETWEEN DATE '2026-07-01' AND DATE '2026-09-30' AND i.doc_type IN ('invoice','credit_note','re-invoice (price correction)') AND o.customer_type <> 'internal' AND (SELECT d.market FROM d WHERE d.dealer_id=i.dealer_id AND i.invoice_date BETWEEN d.valid_from AND d.valid_to)='A'",
+        "rows": 1,
+        "columns": [
+          "units"
+        ],
+        "result_hash": "c5629745dfdb4be2",
+        "masked": 0,
+        "injection_flags": 0,
+        "reproduced": true
+      },
+      {
+        "id": "E-060",
+        "ts": "2026-12-05T17:17:36+01:00",
+        "sql": "WITH o AS (SELECT DISTINCT * FROM uc1_orders), d AS (SELECT DISTINCT dealer_id, market, valid_from, valid_to FROM uc1_dealers), x AS (SELECT o.*, COALESCE(try_cast(order_date AS DATE), CAST(try_strptime(order_date,'%d.%m.%Y') AS DATE)) AS od, (SELECT d.market FROM d WHERE d.dealer_id=o.dealer_id AND COALESCE(try_cast(order_date AS DATE), CAST(try_strptime(order_date,'%d.%m.%Y') AS DATE)) BETWEEN d.valid_from AND d.valid_to) AS mkt FROM o) SELECT SUM(qty) AS units FROM x WHERE od BETWEEN DATE '2026-04-01' AND DATE '2026-06-30' AND mkt='B' AND status <> 'cancelled' AND customer_type <> 'internal'",
+        "rows": 1,
+        "columns": [
+          "units"
+        ],
+        "result_hash": "ee0148f84a4af947",
+        "masked": 0,
+        "injection_flags": 0,
+        "reproduced": true
+      },
+      {
+        "id": "E-061",
+        "ts": "2026-12-05T17:17:39+01:00",
+        "sql": "WITH o AS (SELECT DISTINCT order_id, customer_type FROM uc1_orders), d AS (SELECT DISTINCT dealer_id, market, valid_from, valid_to FROM uc1_dealers) SELECT SUM(i.qty) AS units FROM uc1_deliveries_invoices i JOIN o ON o.order_id=i.order_id WHERE i.invoice_date BETWEEN DATE '2026-07-01' AND DATE '2026-09-30' AND i.doc_type IN ('invoice','credit_note','re-invoice (price correction)') AND o.customer_type <> 'internal' AND (SELECT d.market FROM d WHERE d.dealer_id=i.dealer_id AND i.invoice_date BETWEEN d.valid_from AND d.valid_to)='C'",
+        "rows": 1,
+        "columns": [
+          "units"
+        ],
+        "result_hash": "779be0c2f359ec08",
+        "masked": 0,
+        "injection_flags": 0,
+        "reproduced": true
+      },
+      {
+        "id": "E-062",
+        "ts": "2026-12-05T17:17:43+01:00",
+        "sql": "WITH o AS (SELECT DISTINCT order_id, customer_type FROM uc1_orders), d AS (SELECT DISTINCT dealer_id, market, valid_from, valid_to FROM uc1_dealers), act AS (SELECT SUM(i.qty) AS units FROM uc1_deliveries_invoices i JOIN o ON o.order_id=i.order_id WHERE i.invoice_date BETWEEN DATE '2026-07-01' AND DATE '2026-09-30' AND i.doc_type IN ('invoice','credit_note','re-invoice (price correction)') AND o.customer_type <> 'internal' AND (SELECT d.market FROM d WHERE d.dealer_id=i.dealer_id AND i.invoice_date BETWEEN d.valid_from AND d.valid_to)='C'), pl AS (SELECT SUM(planned_units) AS plan_units FROM uc1_plan WHERE plan_version='Budget 2026' AND market='C' AND month BETWEEN '2026-07' AND '2026-09') SELECT act.units AS actual_units, pl.plan_units, act.units-pl.plan_units AS variance_units, CASE WHEN act.units>=pl.plan_units THEN 'ahead' ELSE 'behind' END AS position FROM act, pl",
+        "rows": 1,
+        "columns": [
+          "actual_units",
+          "plan_units",
+          "variance_units",
+          "position"
+        ],
+        "result_hash": "47fcce9df328374d",
+        "masked": 0,
+        "injection_flags": 0,
+        "reproduced": true
+      },
+      {
+        "id": "E-063",
+        "ts": "2026-12-05T17:17:46+01:00",
+        "sql": "WITH o AS (SELECT DISTINCT * FROM uc1_orders), d AS (SELECT DISTINCT dealer_id, market, valid_from, valid_to FROM uc1_dealers), x AS (SELECT o.*, COALESCE(try_cast(order_date AS DATE), CAST(try_strptime(order_date,'%d.%m.%Y') AS DATE)) AS od, (SELECT d.market FROM d WHERE d.dealer_id=o.dealer_id AND COALESCE(try_cast(order_date AS DATE), CAST(try_strptime(order_date,'%d.%m.%Y') AS DATE)) BETWEEN d.valid_from AND d.valid_to) AS mkt FROM o), act AS (SELECT SUM(CASE WHEN status<>'cancelled' AND customer_type<>'internal' THEN qty ELSE 0 END) AS net_units, SUM(CASE WHEN customer_type<>'internal' THEN qty ELSE 0 END) AS gross_units FROM x WHERE od BETWEEN DATE '2026-07-01' AND DATE '2026-09-30' AND mkt='A'), pl AS (SELECT SUM(planned_units) AS plan_units FROM uc1_plan WHERE plan_version='Budget 2026' AND market='A' AND month BETWEEN '2026-07' AND '2026-09') SELECT act.net_units AS actual_net_units, act.gross_units AS actual_gross_units, pl.plan_units, act.net_units-pl.plan_units AS variance_net, act.gross_units-pl.plan_units AS variance_gross, CASE WHEN act.net_units>=pl.plan_units THEN 'ahead' ELSE 'behind' END AS position_net FROM act, pl",
+        "rows": 1,
+        "columns": [
+          "actual_net_units",
+          "actual_gross_units",
+          "plan_units",
+          "variance_net",
+          "variance_gross",
+          "position_net"
+        ],
+        "result_hash": "9808da53a570992e",
+        "masked": 0,
+        "injection_flags": 0,
+        "reproduced": true
+      },
+      {
+        "id": "E-064",
+        "ts": "2026-12-05T17:17:50+01:00",
+        "sql": "WITH o AS (SELECT DISTINCT order_id, customer_type FROM uc1_orders), d AS (SELECT DISTINCT dealer_id, market, valid_from, valid_to FROM uc1_dealers), inv AS (SELECT i.*, (SELECT d.market FROM d WHERE d.dealer_id=i.dealer_id AND i.invoice_date BETWEEN d.valid_from AND d.valid_to) AS mkt, strftime(i.invoice_date,'%Y-%m') AS ym FROM uc1_deliveries_invoices i WHERE i.invoice_date BETWEEN DATE '2026-07-01' AND DATE '2026-09-30') SELECT ROUND(SUM(inv.net_amount_local*COALESCE(fx.eur_per_unit,1))/1000000.0,3) AS eur_m, ROUND(SUM(inv.net_amount_local),2) AS local_amount, COUNT(*) AS invoice_rows FROM inv JOIN o ON o.order_id=inv.order_id LEFT JOIN uc1_fx_rates fx ON fx.month=inv.ym AND fx.currency=inv.currency AND fx.rate_type='monthly average' WHERE inv.mkt='B' AND inv.doc_type IN ('invoice','credit_note','re-invoice (price correction)') AND o.customer_type <> 'internal'",
+        "rows": 1,
+        "columns": [
+          "eur_m",
+          "local_amount",
+          "invoice_rows"
+        ],
+        "result_hash": "47dab0addd908f00",
+        "masked": 0,
+        "injection_flags": 0,
+        "reproduced": true
+      },
+      {
+        "id": "E-065",
+        "ts": "2026-12-05T17:17:53+01:00",
+        "sql": "WITH o AS (SELECT DISTINCT order_id, customer_type FROM uc1_orders), d AS (SELECT DISTINCT dealer_id, market, valid_from, valid_to FROM uc1_dealers) SELECT SUM(i.qty) AS units, MIN(i.invoice_date) AS first_date, MAX(i.invoice_date) AS last_date FROM uc1_deliveries_invoices i JOIN o ON o.order_id=i.order_id WHERE i.invoice_date BETWEEN DATE '2026-01-01' AND DATE '2026-10-31' AND i.doc_type IN ('invoice','credit_note','re-invoice (price correction)') AND o.customer_type <> 'internal' AND (SELECT d.market FROM d WHERE d.dealer_id=i.dealer_id AND i.invoice_date BETWEEN d.valid_from AND d.valid_to)='A'",
+        "rows": 1,
+        "columns": [
+          "units",
+          "first_date",
+          "last_date"
+        ],
+        "result_hash": "a77e7a2551e34982",
+        "masked": 0,
+        "injection_flags": 0,
+        "reproduced": true
+      },
+      {
+        "id": "E-066",
+        "ts": "2026-12-05T17:17:59+01:00",
+        "sql": "WITH o AS (SELECT DISTINCT order_id, customer_type, model FROM uc1_orders), m AS (SELECT order_id, customer_type, CASE lower(trim(model)) WHEN 'vanto l e' THEN 'Vanto L e' WHEN 'vanto le' THEN 'Vanto L e' WHEN 'vanto l-e' THEN 'Vanto L e' WHEN 'cargo mini e' THEN 'Cargo Mini e' WHEN 'cargomini e' THEN 'Cargo Mini e' WHEN 'vanto s' THEN 'Vanto S' WHEN 'vanto-s' THEN 'Vanto S' WHEN 'vanto l' THEN 'Vanto L' END AS model_c FROM o) SELECT SUM(i.qty) AS units, COUNT(*) AS invoice_rows FROM uc1_deliveries_invoices i JOIN m ON m.order_id=i.order_id WHERE i.invoice_date BETWEEN DATE '2026-01-01' AND DATE '2026-10-31' AND i.doc_type IN ('invoice','credit_note','re-invoice (price correction)') AND m.model_c IN ('Cargo Mini e','Vanto L e') AND m.customer_type NOT IN ('demo','internal')",
+        "rows": 1,
+        "columns": [
+          "units",
+          "invoice_rows"
+        ],
+        "result_hash": "b89941bbfc006fd1",
+        "masked": 0,
+        "injection_flags": 0,
+        "reproduced": true
+      },
+      {
+        "id": "E-067",
+        "ts": "2026-12-05T17:18:04+01:00",
+        "sql": "WITH o AS (SELECT DISTINCT * FROM uc1_orders), d AS (SELECT DISTINCT dealer_id, market, valid_from, valid_to FROM uc1_dealers), x AS (SELECT o.*, COALESCE(try_cast(order_date AS DATE), CAST(try_strptime(order_date,'%d.%m.%Y') AS DATE)) AS od, (SELECT d.market FROM d WHERE d.dealer_id=o.dealer_id AND COALESCE(try_cast(order_date AS DATE), CAST(try_strptime(order_date,'%d.%m.%Y') AS DATE)) BETWEEN d.valid_from AND d.valid_to) AS mkt FROM o) SELECT SUM(CASE WHEN status='cancelled' THEN qty ELSE 0 END) AS cancelled_units, SUM(qty) AS total_units, ROUND(100.0*SUM(CASE WHEN status='cancelled' THEN qty ELSE 0 END)/SUM(qty),2) AS cancellation_rate_pct FROM x WHERE od BETWEEN DATE '2026-01-01' AND DATE '2026-10-31' AND mkt='A'",
+        "rows": 1,
+        "columns": [
+          "cancelled_units",
+          "total_units",
+          "cancellation_rate_pct"
+        ],
+        "result_hash": "945c581cf8b8e196",
+        "masked": 0,
+        "injection_flags": 0,
+        "reproduced": true
+      },
+      {
+        "id": "E-068",
+        "ts": "2026-12-05T17:18:09+01:00",
+        "sql": "WITH o AS (SELECT DISTINCT order_id, customer_type FROM uc1_orders), g AS (SELECT i.dealer_id, SUM(CASE WHEN i.invoice_date BETWEEN DATE '2025-01-01' AND DATE '2025-10-31' THEN i.qty ELSE 0 END) AS u25, SUM(CASE WHEN i.invoice_date BETWEEN DATE '2026-01-01' AND DATE '2026-10-31' THEN i.qty ELSE 0 END) AS u26 FROM uc1_deliveries_invoices i JOIN o ON o.order_id=i.order_id WHERE i.invoice_date BETWEEN DATE '2025-01-01' AND DATE '2026-10-31' AND i.doc_type IN ('invoice','credit_note','re-invoice (price correction)') AND o.customer_type <> 'internal' GROUP BY 1) SELECT dealer_id, u25, u26, ROUND(100.0*(u26-u25)/NULLIF(u25,0),1) AS growth_pct FROM g ORDER BY growth_pct DESC LIMIT 3",
+        "rows": 3,
+        "columns": [
+          "dealer_id",
+          "u25",
+          "u26",
+          "growth_pct"
+        ],
+        "result_hash": "a5ae3f3c90e5e592",
+        "masked": 0,
+        "injection_flags": 0,
+        "reproduced": true
+      },
+      {
+        "id": "E-069",
+        "ts": "2026-12-05T17:18:19+01:00",
+        "sql": "SELECT 'orders_exact_duplicate_extra_rows' AS metric, (SELECT COUNT(*)-(SELECT COUNT(*) FROM (SELECT DISTINCT * FROM uc1_orders)) FROM uc1_orders) AS value UNION ALL SELECT 'duplicate_dealer_key_values', (SELECT COUNT(*) FROM (SELECT dealer_id FROM uc1_dealers GROUP BY 1 HAVING COUNT(*)>1)) UNION ALL SELECT 'orders_model_spelling_variant_rows', (SELECT COUNT(*) FROM uc1_orders WHERE model NOT IN ('Vanto L e','Cargo Mini e','Vanto S','Vanto L')) UNION ALL SELECT 'orders_non_iso_date_rows', (SELECT COUNT(*) FROM uc1_orders WHERE try_cast(order_date AS DATE) IS NULL) UNION ALL SELECT 'fx_non_month_rows', (SELECT COUNT(*) FROM uc1_fx_rates WHERE month NOT LIKE '____-__') UNION ALL SELECT 'invoice_date_missing', (SELECT COUNT(*) FROM uc1_deliveries_invoices WHERE invoice_date IS NULL) UNION ALL SELECT 'orders_market_missing', (SELECT COUNT(*) FROM uc1_orders WHERE market IS NULL) UNION ALL SELECT 'orders_list_price_missing', (SELECT COUNT(*) FROM uc1_orders WHERE list_price_local IS NULL) UNION ALL SELECT 'orders_cancellation_date_missing', (SELECT COUNT(*) FROM uc1_orders WHERE cancellation_date IS NULL) UNION ALL SELECT 'plan_note_missing', (SELECT COUNT(*) FROM uc1_plan WHERE note IS NULL) UNION ALL SELECT 'glossary_remark_missing', (SELECT COUNT(*) FROM uc1_kpi_glossary WHERE remark IS NULL) UNION ALL SELECT 'orphan_invoice_rows', (SELECT COUNT(*) FROM uc1_deliveries_invoices WHERE order_id IS NOT NULL AND order_id NOT IN (SELECT order_id FROM uc1_orders WHERE order_id IS NOT NULL)) UNION ALL SELECT 'dealer_a11_invoices_after_close', (SELECT COUNT(*) FROM uc1_deliveries_invoices WHERE dealer_id='A11' AND invoice_date > DATE '2026-03-31') ORDER BY metric",
+        "rows": 13,
+        "columns": [
+          "metric",
+          "value"
+        ],
+        "result_hash": "d0971249a9dd6d0c",
+        "masked": 0,
+        "injection_flags": 0,
+        "reproduced": true
+      },
+      {
+        "id": "E-070",
+        "ts": "2026-12-05T17:18:54+01:00",
+        "sql": "SELECT kpi_id, term, definition, source, remark FROM uc1_kpi_glossary WHERE kpi_id IN ('K01','K02','K03','K04','K05','K06','K07','K08','K09','K11') ORDER BY kpi_id",
+        "rows": 10,
+        "columns": [
+          "kpi_id",
+          "term",
+          "definition",
+          "source",
+          "remark"
+        ],
+        "result_hash": "7b492990da920f32",
+        "masked": 0,
+        "injection_flags": 0,
+        "reproduced": true
+      },
+      {
+        "id": "E-071",
+        "ts": "2026-12-05T17:19:21+01:00",
+        "sql": "SELECT market, kpi_basis, COUNT(*) AS plan_rows, COUNT(DISTINCT plan_version) AS plan_versions, COUNT(DISTINCT model) AS models, MIN(month) AS first_month, MAX(month) AS last_month FROM uc1_plan GROUP BY 1,2 ORDER BY 1",
+        "rows": 3,
+        "columns": [
+          "market",
+          "kpi_basis",
+          "plan_rows",
+          "plan_versions",
+          "models",
+          "first_month",
+          "last_month"
+        ],
+        "result_hash": "dbf1739353fa300b",
+        "masked": 0,
+        "injection_flags": 0,
+        "reproduced": true
+      },
+      {
+        "id": "E-072",
+        "ts": "2026-12-05T17:19:24+01:00",
+        "sql": "SELECT rate_type, COUNT(*) AS rows, COUNT(DISTINCT currency) AS currencies FROM uc1_fx_rates GROUP BY 1 ORDER BY 1",
+        "rows": 2,
+        "columns": [
+          "rate_type",
+          "rows",
+          "currencies"
+        ],
+        "result_hash": "38db66413d717ff4",
+        "masked": 0,
+        "injection_flags": 0,
+        "reproduced": true
+      }
+    ],
+    "log": "runs/uc1-20261205-171310/trace.jsonl",
+    "cost": {
+      "commands": 81,
+      "sql_calls": 72,
+      "rows_returned": 629,
+      "duration_s": 405,
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "cost_usd": 0.0314,
+      "tokens": {
+        "input": 55656,
+        "output": 21849,
+        "reasoning": 43664,
+        "cache_read": 2264064,
+        "cache_write": 0
+      },
+      "source": "opencode session export",
+      "session": "ses_db904f03bffeXZpm2tr8EZS8mD"
+    },
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "duration_s": 405,
+    "config": "usecases/uc1.yaml",
+    "config_version": "9a75ff4a4b8a"
+  }
+}
