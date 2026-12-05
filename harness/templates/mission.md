@@ -18,6 +18,9 @@ hash:
 ## Out of scope
 {out_of_scope}
 
+## Rules
+{rules}
+
 ## Inputs
 {inputs}
 

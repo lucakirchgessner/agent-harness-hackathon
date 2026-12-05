@@ -56,10 +56,14 @@ def in_scope(usecase: str, status: str = "confirmed", kind: str = "decisions") -
     return [e for e in load(kind) if e.get("status") == status and e.get("scope") in (usecase, "shared")]
 
 
+def check_key(key: str) -> None:
+    if not re.fullmatch(r"[a-z0-9_]+(\.[A-Za-z0-9_-]+)+", key or ""):
+        raise HarnessError(f"Invalid key '{key}'. Use <scope>.<topic>.<detail>, e.g. uc1.market.definition")
+
+
 def write_entry(kind: str, key: str, status: str, **fields) -> dict:
     """Add an entry. A new confirmed decision supersedes the older confirmed one for the same key."""
-    if not re.fullmatch(r"[a-z0-9_]+(\.[A-Za-z0-9_-]+)+", key):
-        raise HarnessError(f"Invalid key '{key}'. Use <scope>.<topic>.<detail>, e.g. uc1.market.definition")
+    check_key(key)
     for required in ("answer", "reason", "source"):
         if not (fields.get(required) or "").strip():
             raise HarnessError(f"--{required} is required: without it nobody can see why this was decided.")

@@ -97,6 +97,21 @@ runs are test decisions kept in `examples/`, so the knowledge base in `knowledge
 
 The UC1 values match the team's own cross-check in `reference/` for the readings that were decided.
 
+## Transparency: what the tool does, did and is doing
+
+| Question | Where you see it |
+|---|---|
+| What does it do right now? | the line "Gerade" and the small architecture view next to the chat |
+| What did it do? | the trajectory: every step with time and actor (human, agent, harness), refused calls in red |
+| What did it ask me, and when? | questions before the run and during the run (`harness.py ask`) appear in the chat |
+| Why this answer? | the icon behind the answer: definition, source, filters, query, decision with a link |
+| What was checked? | the chips under each answer, and "Was geprüft ist und was nicht" at the end |
+| Which rules applied? | the project page (editable) and the "Rules" section of the mission |
+| What did it cost? | usage per run and in total |
+
+Project files are created and edited in the UI or with `python3 harness.py project init|show|set`, see
+[project-file.md](project-file.md).
+
 ## Demo script
 
 In the UI (`./start-ui.sh`): choose the data folder, type the request (or run all tasks of the use case), answer the

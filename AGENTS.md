@@ -18,6 +18,8 @@ Everything else is refused by design. A refusal is not an error to work around. 
 - ALWAYS reach the data through `python3 harness.py sql "SELECT ..."`. It is the only way.
 - ALWAYS let SQL do the final calculation, so the number you report is a cell of the query result. Cite its evidence ID.
 - ALWAYS cite the decision ID (D-xxx) or assumption ID (A-xx) in every result the mission lists under `affects`.
+- ALWAYS follow the rules listed in the mission under "Rules". They are the project's own rules and binding for the run, in addition to this file.
+- ALWAYS ask with `python3 harness.py ask` when something unclear comes up during the work that no decision or assumption covers.
 - ALWAYS report contradictions, traps and unclear points. Name them, with the record IDs.
 - ALWAYS finish with `python3 harness.py handover` and tell the human the status it prints.
 
@@ -43,6 +45,10 @@ Everything else is refused by design. A refusal is not an error to work around. 
    If an approval is not possible (non-interactive run), stop here and say what the human must do.
 5. Work through every task of the mission. Use `python3 harness.py sql "..."` (tables are listed under Inputs; `DESCRIBE <table>` shows columns).
    Mind the findings printed by `mission draft`: duplicates, spelling variants, mixed date formats, missing values, orphans, conflicts.
+   When you hit an unclear point that the mission does not cover (no D-ID, no A-ID), ask the human instead of choosing:
+   `python3 harness.py ask --key <scope>.<topic>.<detail> --question "<what has to be decided>" --options "<a>|<b>" --affects "<item ids>"`
+   The command shows the question to the human and waits up to 90 seconds. `ANSWER D-xxx: ...` means it is decided: use it and cite D-xxx.
+   `NO ANSWER YET` means: go on with an explicit assumption, and write it into `assumptions` and `open_points` of every affected result, naming the key.
 6. Write the results to `runs/<run>/result.json` (format below).
 7. `python3 harness.py handover`. It checks everything and prints problems. Fix what you can and run it again, at most three times.
    What you can not fix stays visible as an open point. That is correct behaviour, do not hide it.

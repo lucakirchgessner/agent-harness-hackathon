@@ -33,6 +33,14 @@
         { "action": "shell", "resource": "python harness.py *knowledge add*", "effect": "ask" },
         { "action": "shell", "resource": "python harness.py *knowledge confirm*", "effect": "ask" },
 
+        // 5b. Only a human changes the mission text or a project file (rules, unclear points).
+        { "action": "shell", "resource": "python3 harness.py *mission set*", "effect": "ask" },
+        { "action": "shell", "resource": "python3 harness.py *project set*", "effect": "ask" },
+        { "action": "shell", "resource": "python3 harness.py *project init*", "effect": "ask" },
+        { "action": "shell", "resource": "python harness.py *mission set*", "effect": "ask" },
+        { "action": "shell", "resource": "python harness.py *project set*", "effect": "ask" },
+        { "action": "shell", "resource": "python harness.py *project init*", "effect": "ask" },
+
         // 6. The agent may ask the human questions.
         { "action": "question", "resource": "*", "effect": "allow" }
       ]

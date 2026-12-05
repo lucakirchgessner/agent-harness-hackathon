@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import json
 import re
+import time
 from pathlib import Path
 
 import yaml
@@ -23,7 +25,9 @@ from .risk import mask_pii
 TEMPLATE = Path(__file__).parent / "templates" / "mission.md"
 REQUIRED_SECTIONS = ["Goal", "Scope", "Out of scope", "Inputs", "Acceptance criteria", "Deliverables"]
 RUN_FILES = re.compile(r"^(mission\.(md|json)|findings\.json|evidence\.jsonl|trace\.jsonl|result.*\.json|"
-                       r"handover\.(md|json)|cost\.json|agent\.(log|pid)|usecase\.yaml)$")
+                       r"handover\.(md|json)|cost\.json|agent\.(log|pid)|usecase\.yaml|questions\.jsonl)$")
+EDITABLE_SECTIONS = ["Goal", "Scope", "Out of scope", "Rules"]     # what a human may change before confirming
+NO_RULES = "- none (only the general rules in AGENTS.md apply)"
 
 
 REQUEST_TASK = "REQ-1"
@@ -179,6 +183,26 @@ def _bullets(lines: list[str]) -> str:
     return "\n".join(f"- {line}" for line in lines) if lines else "- none"
 
 
+def normal_rules(rules) -> dict:
+    """Project rules as {"always": [...], "never": [...]}, whatever the config holds."""
+    rules = rules if isinstance(rules, dict) else {}
+    return {kind: [" ".join(str(r).split()) for r in (rules.get(kind) or []) if str(r).strip()] for kind in ("always", "never")}
+
+
+def rules_body(rules: dict) -> str:
+    """The Rules section: one line per rule, binding for the run in addition to AGENTS.md."""
+    lines = [f"- ALWAYS: {r}" for r in rules["always"]] + [f"- NEVER: {r}" for r in rules["never"]]
+    return "\n".join(lines) or NO_RULES
+
+
+def parse_rules(body: str) -> dict:
+    rules = {"always": [], "never": []}
+    for line in body.splitlines():
+        if m := re.match(r"^\s*-?\s*(ALWAYS|NEVER)\s*:\s*(\S.*)$", line, re.IGNORECASE):
+            rules[m.group(1).lower()].append(m.group(2).strip())
+    return rules
+
+
 def _sections(ctx: Ctx, tasks: list[dict], questions: list[dict]) -> dict:
     cfg = ctx.config
     counts = {t: ctx.db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in data_tables(ctx.db)}
@@ -189,6 +213,7 @@ def _sections(ctx: Ctx, tasks: list[dict], questions: list[dict]) -> dict:
         "goal": cfg.get("goal", "").strip(),
         "scope": _bullets(cfg.get("scope", [])),
         "out_of_scope": _bullets(cfg.get("out_of_scope", [])),
+        "rules": rules_body(normal_rules(cfg.get("rules"))),
         "inputs": _bullets([f"{t} ({n} rows)" for t, n in counts.items()]),
         "criteria": _bullets([f"{t['id']}: {t['task']} Accepted when: {t['acceptance']}" for t in tasks]),
         "deliverables": _bullets([f"{t['id']}: {t['deliverable']}" for t in tasks]),
@@ -250,9 +275,13 @@ def _set_front(text: str, **fields) -> str:
     return text
 
 
-def _set_section(text: str, title: str, body: str) -> str:
-    return re.sub(rf"(^## {re.escape(title)}\n).*?(?=^## |\Z)", lambda m: m.group(1) + body + "\n\n",
-                  text, count=1, flags=re.MULTILINE | re.DOTALL)
+def _set_section(text: str, title: str, body: str, after: str | None = None) -> str:
+    """Replace the body of a section. With `after`, a missing section is inserted behind that one."""
+    pattern = rf"(^## {re.escape(title)}\n).*?(?=^## |\Z)"
+    if after and not re.search(pattern, text, flags=re.MULTILINE | re.DOTALL):
+        return re.sub(rf"(^## {re.escape(after)}\n.*?)(?=^## |\Z)", lambda m: m.group(1) + f"## {title}\n{body}\n\n",
+                      text, count=1, flags=re.MULTILINE | re.DOTALL)
+    return re.sub(pattern, lambda m: m.group(1) + body + "\n\n", text, count=1, flags=re.MULTILINE | re.DOTALL)
 
 
 # ---------------------------------------------------------------- draft, gate, confirm, verify
@@ -267,6 +296,7 @@ def draft(ctx: Ctx, findings: list[dict]) -> list[dict]:
     write_json(ctx.run_dir / "mission.json", {
         "usecase": ctx.usecase, "run": ctx.run_dir.name, "title": s["title"], "goal": s["goal"],
         "request": ctx.config.get("request"), "data_dir": ctx.config.get("data_dir"),
+        "rules": normal_rules(ctx.config.get("rules")),
         "status": "draft", "confirmed_by": None, "confirmed_at": None, "hash": None, "created_at": now(),
         "tasks": tasks, "questions": questions})
     refresh_finding_status(ctx.run_dir, questions)
@@ -335,6 +365,90 @@ def verify(run_dir: Path) -> dict:
     if front.get("hash") != _hash(text):
         raise HarnessError("mission.md was changed after confirmation (hash mismatch). A changed request needs a new mission.")
     return front
+
+
+# ---------------------------------------------------------------- the human changes the draft
+
+def set_section(run_dir: Path, section: str, text: str, by: str | None = None) -> tuple[str, list[str]]:
+    """Replace Goal, Scope, Out of scope or Rules of a draft. Returns (section title, gate problems).
+    The tasks, their criteria and the unclear points are not editable: the checks are bound to them."""
+    title = next((t for t in EDITABLE_SECTIONS if t.lower() == " ".join(section.split()).lower()), None)
+    if title is None:
+        raise HarnessError(f"Section '{section}' can not be changed. Editable: {', '.join(EDITABLE_SECTIONS)}. "
+                           "Acceptance criteria, Deliverables, Inputs, Open questions and Known decisions come from "
+                           "the task list, the data and the knowledge base.")
+    front, _, md = parse(run_dir)
+    if front.get("status") != "draft":
+        raise HarnessError("The mission is confirmed and frozen. A changed request needs a new mission.")
+    lines = [line.rstrip() for line in text.replace("\\n", "\n").strip().splitlines() if line.strip()]
+    if title == "Goal":
+        body = "\n".join(lines)
+    elif title == "Rules":
+        rules = parse_rules("\n".join(lines))
+        other = [line if line.startswith("- ") else f"- {line}" for line in lines
+                 if not re.match(r"^\s*-?\s*(ALWAYS|NEVER)\s*:", line, re.IGNORECASE) and not line.startswith("- none")]
+        body = "\n".join(([rules_body(rules)] if rules["always"] or rules["never"] else []) + other) or NO_RULES
+    else:
+        body = "\n".join(line if line.startswith("- ") else f"- {line.lstrip('-* ')}" for line in lines)
+    md = _set_section(md, title, body, after="Out of scope" if title == "Rules" else None)
+    (run_dir / "mission.md").write_text(md, encoding="utf-8")
+    meta = read_json(run_dir / "mission.json", {}) or {}
+    if title == "Goal":
+        meta["goal"] = body
+    elif title == "Rules":
+        meta["rules"] = parse_rules(body)
+    meta.setdefault("edits", []).append({"ts": now(), "section": title, "by": by or None})
+    write_json(run_dir / "mission.json", meta)
+    return title, gate(run_dir)
+
+
+# ---------------------------------------------------------------- questions during the run
+
+def run_questions(run_dir: Path, save: bool = False) -> list[dict]:
+    """Questions the agent asked while working (questions.jsonl). A pending question whose key
+    has a confirmed decision by now counts as answered."""
+    path = run_dir / "questions.jsonl"
+    entries, changed = [], False
+    if path.exists():
+        entries = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    for e in entries:
+        if e.get("status") == "pending" and (entry := knowledge.lookup(e["key"])):
+            e.update(status="answered", decision=entry["id"])
+            changed = True
+    if save and changed:
+        _write_questions(run_dir, entries)
+    return entries
+
+
+def _write_questions(run_dir: Path, entries: list[dict]) -> None:
+    (run_dir / "questions.jsonl").write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries), encoding="utf-8")
+
+
+def ask(run_dir: Path, key: str, question: str, options: list[str], affects: list[str], wait: float) -> tuple[dict | None, dict | None]:
+    """The agent asks the human while it works. Returns (question entry, decision or None).
+    The question is written down first, then the harness waits for an answer in the knowledge base."""
+    verify(run_dir)                                   # only inside a confirmed, unchanged mission
+    knowledge.check_key(key)
+    if decision := knowledge.lookup(key):             # already decided: nothing to ask
+        entries = run_questions(run_dir, save=True)
+        return next((e for e in entries if e["key"] == key), None), decision
+    if not " ".join(question.split()):
+        raise HarnessError("--question is required: say what the human has to decide.")
+    entries = run_questions(run_dir)
+    entry = next((e for e in entries if e["key"] == key), None)
+    if entry is None:                                 # the same key asked again reuses its entry
+        entry = {"id": f"RQ-{len(entries) + 1:02d}", "ts": now(), "key": key, "question": mask_pii(" ".join(question.split()))[0],
+                 "options": options, "affects": affects, "status": "pending", "decision": None}
+        entries.append(entry)
+        _write_questions(run_dir, entries)
+    deadline = time.time() + wait
+    while True:
+        if decision := knowledge.lookup(key):
+            entries = run_questions(run_dir, save=True)
+            return next(e for e in entries if e["key"] == key), decision
+        if time.time() >= deadline:
+            return entry, None
+        time.sleep(min(2.0, max(0.1, deadline - time.time())))
 
 
 # ---------------------------------------------------------------- module contract

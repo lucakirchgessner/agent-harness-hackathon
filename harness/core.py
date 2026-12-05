@@ -17,7 +17,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNS = Path(os.environ.get("HARNESS_RUNS_DIR") or ROOT / "runs")      # tests use their own folder
-USECASES = ROOT / "usecases"
+USECASES = Path(os.environ.get("HARNESS_USECASES_DIR") or ROOT / "usecases")   # project files; tests use their own
 # The knowledge base lives in the repo. HARNESS_KNOWLEDGE_DIR points tests at a separate one.
 KNOWLEDGE_DIR = Path(os.environ.get("HARNESS_KNOWLEDGE_DIR") or ROOT / "knowledge")
 CURRENT = RUNS / ".current"
@@ -61,10 +61,30 @@ def load_config(usecase: str) -> dict:
     if not path.exists():
         available = ", ".join(sorted(p.stem for p in USECASES.glob("*.yaml"))) or "none"
         raise HarnessError(f"Unknown use case '{usecase}'. Available: {available}")
-    config = yaml.safe_load(path.read_text(encoding="utf-8"))
+    try:
+        config = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as exc:
+        raise HarnessError(f"{rel_path(path)} is not valid YAML: {str(exc).splitlines()[0]}")
+    if not isinstance(config, dict):
+        raise HarnessError(f"{rel_path(path)} is not a project file: it must be a YAML mapping.")
     config["id"] = usecase
     config["_path"] = rel_path(path)
     return config
+
+
+def all_configs() -> list[dict]:
+    """Every project file that loads. A broken file must not block the others."""
+    configs = []
+    for candidate in sorted(USECASES.glob("*.yaml")):
+        try:
+            configs.append(load_config(candidate.stem))
+        except HarnessError:
+            continue
+    return configs
+
+
+def csv_names(folder: Path) -> frozenset[str]:
+    return frozenset(p.name.lower() for p in folder.glob("*.csv"))
 
 
 def rel_path(path: Path) -> str:
@@ -76,8 +96,10 @@ def rel_path(path: Path) -> str:
 
 
 def config_for_data(folder: str) -> dict:
-    """The config for a data folder: the use case that is configured for it, else a generic one.
+    """The config for a data folder: the project that is configured for it, else a generic one.
 
+    A project matches by path (`matched_by: path`), or, for a copy of its data somewhere else, by
+    having exactly the same CSV file names (`matched_by: file names`, only if one project matches).
     A generic config knows nothing about the data. The automatic profiling (duplicates, missing
     values, date formats, spelling variants, personal data, injections) works without any config.
     """
@@ -86,10 +108,17 @@ def config_for_data(folder: str) -> dict:
         raise HarnessError(f"Data folder not found: {folder}")
     if not any(path.glob("*.csv")):
         raise HarnessError(f"No CSV files in {folder}. Point --data at a folder that contains the CSV files.")
-    for candidate in sorted(USECASES.glob("*.yaml")):
-        config = load_config(candidate.stem)
+    configs = [c for c in all_configs() if c.get("data_dir")]
+    for config in configs:
         if (ROOT / config["data_dir"]).resolve() == path:
+            config["matched_by"] = "path"
             return config
+    names = csv_names(path)
+    same = [c for c in configs if (ROOT / c["data_dir"]).is_dir() and csv_names((ROOT / c["data_dir"]).resolve()) == names]
+    if len(same) == 1:                   # a copy of a project's data in another place
+        config = same[0]
+        config.update(data_dir=rel_path(path), matched_by="file names")
+        return config
     slug = re.sub(r"[^a-z0-9]+", "_", path.name.lower()).strip("_") or "data"
     return {"id": slug, "title": path.name, "data_dir": rel_path(path), "generic": True,
             "scope": ["The request, answered from the tables listed under Inputs"],

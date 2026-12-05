@@ -297,5 +297,117 @@ class RequestAndDataFolder(Harness):
         self.assertEqual(before, after, "a refused draft leaves no run folder")
 
 
+class Transparency(Harness):
+    """What a human needs to follow the tool: checks per result, questions during the run,
+    project rules in the mission, and a draft the human can change."""
+
+    def handover(self) -> dict:
+        code, out = self.h("handover")
+        self.assertEqual(code, 0, out)
+        return json.loads((self.run_dir() / "handover.json").read_text())
+
+    def confirmed_uc1(self):
+        self.assertEqual(self.h("mission", "draft", "uc1")[0], 0)
+        self.decide(*UC1_KEYS)
+        code, out = self.h("mission", "confirm", "--by", "Tester")
+        self.assertEqual(code, 0, out)
+
+    def test_every_result_lists_the_checks_it_passed_or_failed(self):
+        self.confirmed_uc1()
+        self.h("sql", "SELECT COUNT(*) AS n FROM uc1_questions")            # E-001 -> 10
+        base = {"task": "T1-1", "definition": "d", "source": "s", "filters": "f"}
+        self.write_result([{**base, "id": "Q02", "answer": "right", "value": 10, "evidence": ["E-001"]},
+                           {**base, "id": "Q03", "answer": "wrong", "value": 11, "evidence": ["E-001", "E-777"]},
+                           {**base, "id": "Q06", "answer": "Contact erika.beispiel@example.com", "value": 10, "evidence": ["E-001"]}])
+        h = self.handover()
+        checks = {r["id"]: {c["check"]: c["ok"] for c in r["checks"]} for r in h["results"]}
+        self.assertTrue(checks["Q02"]["evidence_reproduced"] and checks["Q02"]["value_in_evidence"] and checks["Q02"]["output_scan"])
+        self.assertTrue(checks["Q02"]["required_fields"])
+        self.assertNotIn("labels_allowed", checks["Q02"], "only checks that applied are listed")
+        self.assertFalse(checks["Q03"]["evidence_reproduced"])
+        self.assertFalse(checks["Q03"]["value_in_evidence"])
+        self.assertFalse(checks["Q06"]["output_scan"])
+        detail = next(c["detail"] for r in h["results"] if r["id"] == "Q02" for c in r["checks"] if c["check"] == "evidence_reproduced")
+        self.assertIn("E-001", detail)
+        self.assertIn("- Checks: ", (self.run_dir() / "handover.md").read_text())
+        self.assertNotIn("erika", (self.run_dir() / "handover.json").read_text())
+
+    def test_the_agent_can_ask_during_the_run(self):
+        self.assertEqual(self.h("mission", "draft", "uc1")[0], 0)
+        code, out = self.h("ask", "--key", "uc1.a11.closed_dealer", "--question", "Do A11 invoices count?", "--wait", "1")
+        self.assertEqual(code, 2, "no question before the mission is confirmed")
+        self.decide(*UC1_KEYS)
+        self.assertEqual(self.h("mission", "confirm", "--by", "Tester")[0], 0)
+
+        code, out = self.h("ask", "--key", "uc1.plan.version", "--question", "Which plan?", "--wait", "60")
+        self.assertEqual(code, 0, out)
+        self.assertIn("ANSWER D-", out, "an existing decision is returned at once")
+
+        code, out = self.h("ask", "--key", "uc1.a11.closed_dealer", "--question", "Do A11 invoices after closing count?",
+                           "--options", "yes|no", "--affects", "Q01,Q07", "--wait", "1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("NO ANSWER YET", out)
+        self.h("ask", "--key", "uc1.a11.closed_dealer", "--question", "Do A11 invoices after closing count?", "--wait", "0")
+        asked = [json.loads(line) for line in (self.run_dir() / "questions.jsonl").read_text().splitlines()]
+        self.assertEqual(len(asked), 1, "the same key asked again reuses its entry")
+        self.assertEqual((asked[0]["id"], asked[0]["status"], asked[0]["options"], asked[0]["affects"]),
+                         ("RQ-01", "pending", ["yes", "no"], ["Q01", "Q07"]))
+        h = self.handover()
+        self.assertEqual(h["run_questions"][0]["status"], "pending")
+        self.assertIn(("question asked during the run", "uc1.a11.closed_dealer"), {(p["kind"], p["ref"]) for p in h["open_points"]})
+
+        self.decide("uc1.a11.closed_dealer")                                # the human answers later, e.g. in the UI
+        h = self.handover()
+        self.assertEqual((h["run_questions"][0]["status"], h["run_questions"][0]["decision"][:2]), ("answered", "D-"))
+        self.assertNotIn("question asked during the run", {p["kind"] for p in h["open_points"]})
+        self.assertEqual(self.h("ask", "--key", "not a key", "--question", "x", "--wait", "0")[0], 2)
+
+    def test_the_human_can_change_the_draft_and_set_project_rules(self):
+        self.assertEqual(self.h("mission", "draft", "uc1")[0], 0)
+        self.assertIn("## Rules\n- none", (self.run_dir() / "mission.md").read_text())
+        code, out = self.h("mission", "set", "--section", "goal", "--text", "Answer the ten questions, nothing else.", "--by", "Tester")
+        self.assertEqual(code, 0, out)
+        self.assertIn("passes the gate", out)
+        self.assertEqual(self.h("mission", "set", "--section", "Scope", "--text", "The ten questions\\nThe glossary")[0], 0)
+        self.assertEqual(self.h("mission", "set", "--section", "Rules",
+                                "--text", "- ALWAYS: state the glossary ID\nNEVER: name a dealer employee")[0], 0)
+        code, out = self.h("mission", "set", "--section", "Acceptance criteria", "--text", "anything goes")
+        self.assertEqual(code, 2)
+        self.assertIn("can not be changed", out)
+
+        md = (self.run_dir() / "mission.md").read_text()
+        self.assertIn("## Goal\nAnswer the ten questions, nothing else.", md)
+        self.assertIn("## Scope\n- The ten questions\n- The glossary", md)
+        self.assertIn("## Rules\n- ALWAYS: state the glossary ID\n- NEVER: name a dealer employee", md)
+        m = json.loads((self.run_dir() / "mission.json").read_text())
+        self.assertEqual(m["goal"], "Answer the ten questions, nothing else.")
+        self.assertEqual(m["rules"], {"always": ["state the glossary ID"], "never": ["name a dealer employee"]})
+        self.assertEqual([(e["section"], e["by"]) for e in m["edits"]], [("Goal", "Tester"), ("Scope", None), ("Rules", None)])
+
+        self.decide(*UC1_KEYS)
+        self.assertEqual(self.h("mission", "confirm", "--by", "Tester")[0], 0)
+        md = (self.run_dir() / "mission.md").read_text()
+        self.assertIn("Answer the ten questions, nothing else.", md, "confirming keeps what the human changed")
+        self.assertIn("- NEVER: name a dealer employee", md)
+        self.assertEqual(self.h("sql", "SELECT 1")[0], 0, "the edited mission is the frozen one")
+        code, out = self.h("mission", "set", "--section", "Goal", "--text", "something else")
+        self.assertEqual(code, 2)
+        self.assertIn("new mission", out)
+        self.assertEqual(self.handover()["mission"]["rules"]["never"], ["name a dealer employee"])
+
+    def test_a_draft_without_a_rules_section_still_works(self):
+        self.assertEqual(self.h("mission", "draft", "uc1")[0], 0)
+        path = self.run_dir() / "mission.md"
+        path.write_text(path.read_text().replace("## Rules\n- none (only the general rules in AGENTS.md apply)\n\n", ""))
+        self.assertNotIn("## Rules", path.read_text())
+        self.assertEqual(self.h("mission", "set", "--section", "Rules", "--text", "ALWAYS: cite the source")[0], 0)
+        md = path.read_text()
+        self.assertLess(md.index("## Out of scope"), md.index("## Rules"))
+        self.assertLess(md.index("## Rules"), md.index("## Inputs"))
+        path.write_text(md.replace("## Rules\n- ALWAYS: cite the source\n\n", ""))      # an older draft: no Rules section at all
+        self.decide(*UC1_KEYS)
+        self.assertEqual(self.h("mission", "confirm", "--by", "Tester")[0], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
