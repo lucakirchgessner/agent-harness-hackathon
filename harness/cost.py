@@ -7,6 +7,8 @@ query budget per run (enforced in `sql`), and the real model cost in the handove
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 from datetime import datetime
 from pathlib import Path
 
@@ -32,43 +34,44 @@ def summary(run_dir: Path) -> dict:
     return out
 
 
+def parse_export(data: dict) -> dict:
+    """Model, tokens and cost from an OpenCode session export (`opencode session export <id>`)."""
+    info = data.get("info") or {}
+    tokens = info.get("tokens") or {}
+    cache = tokens.get("cache") or {}
+    model = next((m["model"].get("id") for m in data.get("messages", [])
+                  if isinstance(m.get("model"), dict) and m["model"].get("id")), None)
+    return {"session": info.get("id"), "model": model, "cost_usd": round(float(info.get("cost") or 0), 4),
+            "tokens": {"input": tokens.get("input", 0), "output": tokens.get("output", 0),
+                       "reasoning": tokens.get("reasoning", 0), "cache_read": cache.get("read", 0),
+                       "cache_write": cache.get("write", 0)},
+            "source": "opencode session export"}
+
+
 def record(run_dir: Path, export_path: Path) -> dict:
-    """Read an OpenCode session export (JSON) and store model, tokens and cost in cost.json.
-
-    The export format differs between OpenCode versions, so this walks the whole document
-    and sums every assistant message that carries `cost` and `tokens`.
-    """
-    data = json.loads(export_path.read_text(encoding="utf-8"))
-    total = {"cost_usd": 0.0, "tokens": {"input": 0, "output": 0, "reasoning": 0, "cache_read": 0, "cache_write": 0},
-             "model": None, "messages": 0, "source": "opencode session export"}
-
-    def walk(node):
-        if isinstance(node, dict):
-            tokens = node.get("tokens")
-            if isinstance(tokens, dict) and ("input" in tokens or "output" in tokens):
-                total["messages"] += 1
-                total["cost_usd"] += float(node.get("cost") or 0)
-                for key in ("input", "output", "reasoning"):
-                    total["tokens"][key] += int(tokens.get(key) or 0)
-                cache = tokens.get("cache") or {}
-                total["tokens"]["cache_read"] += int(cache.get("read") or 0)
-                total["tokens"]["cache_write"] += int(cache.get("write") or 0)
-                model = node.get("modelID") or node.get("model")
-                if isinstance(model, dict):
-                    model = model.get("modelID") or model.get("id")
-                if model:
-                    total["model"] = str(model)
-                return
-            for value in node.values():
-                walk(value)
-        elif isinstance(node, list):
-            for value in node:
-                walk(value)
-
-    walk(data)
-    total["cost_usd"] = round(total["cost_usd"], 4)
+    total = parse_export(json.loads(export_path.read_text(encoding="utf-8")))
     write_json(run_dir / "cost.json", total)
     return total
+
+
+def note_session(run_dir: Path, session: str) -> None:
+    """The guard plugin passes the OpenCode session ID; remember it for the cost lookup."""
+    current = read_json(run_dir / "cost.json", {}) or {}
+    if current.get("session") != session:
+        write_json(run_dir / "cost.json", {**current, "session": session})
+
+
+def refresh(run_dir: Path) -> None:
+    """Ask OpenCode for the session's cost so far. Best effort: without OpenCode the cost stays as it is."""
+    session = (read_json(run_dir / "cost.json", {}) or {}).get("session")
+    if not session or not shutil.which("opencode"):
+        return
+    try:
+        out = subprocess.run(["opencode", "session", "export", session], capture_output=True, text=True, timeout=30)
+        if out.returncode == 0:
+            write_json(run_dir / "cost.json", parse_export(json.loads(out.stdout)))
+    except (subprocess.SubprocessError, ValueError, OSError):
+        pass
 
 
 # ---------------------------------------------------------------- module contract
@@ -88,7 +91,7 @@ def check(ctx: Ctx) -> list[dict]:
     out, s, lim = [], summary(ctx.run_dir), limits(ctx.config)
     if s["cost_usd"] is None:
         out.append(finding(5, "cost_unknown", "low", "cost.json",
-                           "Model cost was not recorded for this run (python3 harness.py cost --export <session export>).",
+                           "Model cost was not recorded for this run (python3 harness.py cost --session <OpenCode session ID>).",
                            phase="check"))
     elif s["cost_usd"] > lim["budget_usd"]:
         out.append(finding(5, "budget_exceeded", "medium", "cost.json",

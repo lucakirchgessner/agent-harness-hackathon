@@ -6,7 +6,8 @@ Start a harness run for the use case `$1` and follow AGENTS.md, section "How a r
 
 1. Run `python3 harness.py mission draft $1`.
 2. Tell me briefly how you understood the mission: the goal, the tasks, and the most important traps the harness found in the data.
-3. Ask me every question that is marked OPEN, with its options. Do not answer them yourself.
+3. Ask me every question that is marked OPEN, with its options and your recommendation (one line of reasoning each).
+   I make the final decision. Do not answer them yourself.
    If nothing is OPEN, say which decisions (D-IDs) and assumptions (A-IDs) apply, and continue.
 4. After my answers: store each with `knowledge add`, then run `mission confirm`. I approve these commands.
    If you can not get an answer or an approval, stop and tell me exactly what I have to do.

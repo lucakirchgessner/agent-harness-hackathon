@@ -4,6 +4,27 @@ START Stuttgart x Capgemini AI Hackathon, Saturday, December 5, 2026
 
 We are working on **Case 2: Agents Need a Harness**. The case partner is Mercedes-Benz Vans (Jörg Kramarczyk).
 
+## The prototype
+
+A thin, use-case-agnostic harness: OpenCode is the agent, `harness.py` is the deterministic layer,
+OpenCode permissions and a small plugin enforce the guardrails. Start with
+[docs/overview.md](docs/overview.md) (five minutes), details in [concepts/architecture.md](concepts/architecture.md).
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # duckdb, pyyaml
+npm install -g @opencode/cli                                         # OpenCode V2
+echo "OPENROUTER_API_KEY=sk-or-..." > .env                           # never committed
+./start.sh                                                           # then type: /mission uc1
+```
+
+| Path | What |
+|---|---|
+| `harness.py`, `harness/` | the shared core: mission, knowledge, trap detection, masked data access, checks, handover |
+| `usecases/uc1.yaml`, `usecases/uc2.yaml` | everything that differs between use cases |
+| `AGENTS.md`, `opencode.jsonc`, `.opencode/` | rules for the agent and the permissions and plugin that enforce them |
+| `knowledge/` | decisions and learnings, versioned with Git |
+| `runs/<run>/` | one folder per run: mission, findings, evidence, results, handover |
+
 > Source: [Notion Guidebook](https://start-stuttgart.notion.site/AI-Hackathon-Capgemini-START-Stuttgart-Guidebook-429c59784739816fab51ea2029a29100) plus the case slides in [docs/slides/](docs/slides/). Everything below was copied from the guidebook on the morning of the event. Check Discord for last-minute changes.
 
 ---

@@ -82,6 +82,21 @@ decision_points:
     question: How are exact duplicate rows treated?
     blocking: false
     default: Exact duplicate rows are counted once.
+  - key: uc1.internal_vehicles.handling
+    term: internal and demo vehicles
+    question: Do internal (company) and demo vehicles count as sales?
+    blocking: false
+    default: Internal vehicles are not counted (K11). Demo vehicles are counted unless the question excludes them.
+  - key: uc1.missing_market.handling
+    term: missing market
+    question: Which market does an order without a market value belong to?
+    blocking: false
+    default: The market of its dealer in the dealer master at the order date.
+  - key: uc1.orphans.handling
+    term: orphan documents
+    question: How are invoices without a matching order treated?
+    blocking: false
+    default: They are excluded from the KPIs and listed in the data quality report.
 
 # ---- trap detection: what the generic profiler can not guess
 profile:

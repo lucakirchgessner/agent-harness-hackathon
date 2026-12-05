@@ -133,10 +133,12 @@ def check(ctx: Ctx) -> list[dict]:
                 findings.append(finding(2, "decision_not_cited", "high", f"result: item {item_id}",
                                         f"Result depends on {q['key']} but does not cite {ref} in '{field}'.",
                                         knowledge_key=q["key"], phase="check", item=item_id))
+    assumption_ids = {q["assumption_id"] for q in mission.get("questions", []) if q["status"] == "assumption"}
     for item in items.values():
-        for ref in item.get("knowledge_refs") or []:
-            if str(ref) not in confirmed:
-                findings.append(finding(2, "unknown_decision", "high", f"result: item {item['id']}",
-                                        f"Cites {ref}, which is not a confirmed decision.", phase="check",
-                                        item=str(item["id"])))
+        unknown = [r for r in item["knowledge_refs"] if r not in confirmed]
+        unknown += [a for a in item["assumptions"] if re.fullmatch(r"A-\d+", a) and a not in assumption_ids]
+        for ref in unknown:
+            findings.append(finding(2, "unknown_decision", "high", f"result: item {item['id']}",
+                                    f"Cites {ref}, which is neither a confirmed decision nor an assumption of this mission.",
+                                    phase="check", item=str(item["id"])))
     return findings

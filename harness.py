@@ -10,7 +10,7 @@
   python3 harness.py scan <file>                  personal data, injections, commitments in an output file
   python3 harness.py check                        verify result.json against evidence and rules
   python3 harness.py handover                     check, then write handover.md and handover.json
-  python3 harness.py cost --export <file>         record model cost from an OpenCode session export
+  python3 harness.py cost [--session <id>]        model cost of the run from the OpenCode session
 """
 import os
 import sys
@@ -249,9 +249,12 @@ def cmd_handover(args) -> None:
 def cmd_cost(args) -> None:
     ctx = Ctx.for_run(args.run_dir)
     if args.export:
-        total = cost.record(ctx.run_dir, Path(args.export))
-        print(f"Recorded: model {total['model']}, {total['cost_usd']} USD, tokens {total['tokens']}")
-    print(cost.summary(ctx.run_dir))
+        cost.record(ctx.run_dir, Path(args.export))
+    if args.session:
+        cost.note_session(ctx.run_dir, args.session)
+    cost.refresh(ctx.run_dir)
+    for key, value in cost.summary(ctx.run_dir).items():
+        print(f"{key}: {value}")
 
 
 COMMANDS = {"mission": cmd_mission, "profile": cmd_profile, "sql": cmd_sql, "knowledge": cmd_knowledge,
@@ -281,7 +284,8 @@ def main() -> int:
     sub.add_parser("check")
     sub.add_parser("handover")
     p = sub.add_parser("cost")
-    p.add_argument("--export")
+    p.add_argument("--export", help="file with the output of `opencode session export`")
+    p.add_argument("--session", help="OpenCode session ID; the harness fetches the export itself")
     args = parser.parse_args()
     secret = os.environ.pop("OPENROUTER_API_KEY", "")
     if secret and any(secret in a for a in sys.argv):
@@ -309,6 +313,8 @@ def main() -> int:
         except HarnessError:
             pass
     if args.run_dir is not None:
+        if os.environ.get("HARNESS_SESSION"):
+            cost.note_session(args.run_dir, os.environ["HARNESS_SESSION"])
         command = " ".join(sys.argv[1:])
         trace(args.run_dir, command[:2000], outcome, ms=int((time.time() - started) * 1000), **args.trace_extra)
     return code

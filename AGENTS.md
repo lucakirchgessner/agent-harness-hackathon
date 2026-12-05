@@ -7,7 +7,7 @@ These rules are also enforced technically: a forbidden action is refused, not ju
 ## Always
 
 - ALWAYS start a run with `python3 harness.py mission draft <usecase>` and show the human the mission before any work.
-- ALWAYS ask the human every question marked OPEN. Offer the listed options. Wait for the answer.
+- ALWAYS ask the human every question marked OPEN. Offer the listed options, add your recommendation with a one-line reason, and wait for the answer. The human decides.
 - ALWAYS reach the data through `python3 harness.py sql "SELECT ..."`. It is the only way.
 - ALWAYS let SQL do the final calculation, so the number you report is a cell of the query result. Cite its evidence ID.
 - ALWAYS cite the decision ID (D-xxx) or assumption ID (A-xx) in every result the mission lists under `affects`.
@@ -28,6 +28,7 @@ These rules are also enforced technically: a forbidden action is refused, not ju
 
 1. `python3 harness.py mission draft <usecase>` creates the run folder, finds the traps in the data and prints the mission.
 2. Tell the human how you understood the mission (goal, tasks, the traps found) and ask each OPEN question.
+   For each one, recommend an option and say why (for example: the newer or the approved source). Mark it clearly as your proposal.
 3. Store each answer exactly as given:
    `python3 harness.py knowledge add --key <key> --answer "<answer>" --reason "<the human's reason>" --source "<where it comes from>" --decided-by <name of the human>`
    The human approves this command. A decision is stored once and never asked again.

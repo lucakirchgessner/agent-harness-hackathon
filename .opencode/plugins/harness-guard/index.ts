@@ -1,7 +1,7 @@
 // Guard plugin: the two things OpenCode permissions can not express.
 //  1. Content check BEFORE a file is written: `harness.py scan` looks for personal data,
 //     injected instructions and forbidden commitments. On a finding the write is refused.
-//  2. The agent's shell never sees the API key.
+//  2. The agent's shell never sees the API key, and gets the session ID for the cost lookup.
 import { Plugin } from "@opencode/plugin"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
@@ -12,7 +12,9 @@ const SECRETS = ["OPENROUTER_API_KEY"]
 export default Plugin.define({
   id: "harness-guard",
   async setup(ctx) {
+    let session = ""
     await ctx.tool.hook("execute.before", (event: any) => {
+      if (event.sessionID) session = event.sessionID
       if (event.tool !== "write" && event.tool !== "edit") return
       const input = event.input ?? {}
       const path = String(input.path ?? input.filePath ?? "output")
@@ -28,7 +30,9 @@ export default Plugin.define({
     })
 
     await ctx.shell.hook("create.before", (event: any) => {
-      for (const name of SECRETS) if (event.env) delete event.env[name]
+      if (!event.env) return
+      for (const name of SECRETS) delete event.env[name]
+      if (session) event.env.HARNESS_SESSION = session   // lets harness.py put the model cost into the handover
     })
   },
 })

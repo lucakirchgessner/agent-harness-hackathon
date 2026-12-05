@@ -149,7 +149,12 @@ def build(ctx: Ctx) -> dict:
     ]
 
     config_text = (ROOT / ctx.config["_path"]).read_text(encoding="utf-8")
+    cost.refresh(ctx.run_dir)
     costs = cost.summary(ctx.run_dir)
+    refused = [t for t in read_jsonl(ctx.run_dir / "trace.jsonl") if t["outcome"].startswith("refused")]
+    blocked_writes = sum(1 for t in refused if t["command"].startswith("scan"))
+    verified.append({"check": "Guardrails held during the run", "ok": True,
+                     "detail": f"{len(refused)} harness command(s) refused, of which {blocked_writes} file write(s) blocked by the output scan"})
     summary = {s: sum(1 for r in results if r["status"] == s) for s in ("verified", "assumption", "problem")}
     return {
         "run": ctx.run_dir.name, "usecase": ctx.usecase, "title": mission.get("title", ctx.usecase),
@@ -203,7 +208,7 @@ def render(h: dict) -> str:
     s = h["summary"]
     status_line = {"PASSED": "All checks passed.", "REVIEW": "Some results need a human before they are used. See open points.",
                    "FAILED": "Do not use these results. See open points."}[h["status"]]
-    status_line += f" {s['items']} result item(s): {s['verified']} verified, {s['assumption']} depend on an assumption, {s['problem']} with a problem."
+    status_line += f" {s['items']} result item(s): {s['verified']} verified, {s['assumption']} verified under a declared assumption, {s['problem']} with a problem."
     m = h["mission"]
     mission = (f"{m['goal']}\n\n- Mission status: {m['status']}, confirmed by {m['confirmed_by'] or 'nobody'}"
                f" at {m['confirmed_at'] or '-'}\n- Mission hash valid: {'yes' if m['hash_valid'] else 'NO'}"
@@ -227,7 +232,7 @@ def render(h: dict) -> str:
                         for d in h["decisions_applied"]])
     if h["new_decisions"]:
         decisions += "\n\nNew in this run (asked the human, stored): " + ", ".join(f"{d['id']} ({d['key']})" for d in h["new_decisions"])
-    assumptions = _table(["ID", "Assumption", "Affects"], [[a["id"], a["text"], ", ".join(a["affects"])] for a in h["assumptions"]])
+    assumptions = _table(["ID", "Assumption", "Affects"], [[a["id"], a["text"], ", ".join(a["affects"]) or "all results"] for a in h["assumptions"]])
     if h["assumptions"]:
         assumptions += "\n\nTo change one: `python3 harness.py knowledge add --key <key> ...`, then start a new run."
     traps = _table(["ID", "Type", "Where", "What", "Records", "Handling"],

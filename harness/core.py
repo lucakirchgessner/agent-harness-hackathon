@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -14,9 +15,10 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-RUNS = ROOT / "runs"
+RUNS = Path(os.environ.get("HARNESS_RUNS_DIR") or ROOT / "runs")      # tests use their own folder
 USECASES = ROOT / "usecases"
-KNOWLEDGE_DIR = ROOT / "knowledge"
+# The knowledge base lives in the repo. HARNESS_KNOWLEDGE_DIR points tests at a separate one.
+KNOWLEDGE_DIR = Path(os.environ.get("HARNESS_KNOWLEDGE_DIR") or ROOT / "knowledge")
 CURRENT = RUNS / ".current"
 
 
@@ -158,6 +160,10 @@ def load_result_items(run_dir: Path) -> list[dict]:
             raise HarnessError(f"{path.name} is not valid JSON: {exc}")
         part = data.get("items", []) if isinstance(data, dict) else data
         items += [i for i in part if isinstance(i, dict) and i.get("id")]
+    for item in items:      # citations may sit in either field: D-xxx are decisions, the rest assumptions
+        refs = [str(r) for r in as_list(item.get("knowledge_refs")) + as_list(item.get("assumptions"))]
+        item["knowledge_refs"] = [r for r in refs if re.fullmatch(r"D-\d+", r)]
+        item["assumptions"] = [r for r in refs if not re.fullmatch(r"D-\d+", r)]
     return items
 
 

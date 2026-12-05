@@ -1,0 +1,214 @@
+{
+  "usecase": "uc1",
+  "run": "uc1-20261205-164434",
+  "title": "Sales KPIs",
+  "goal": "Answer the business questions on sales KPIs from the linked sales tables, report the quality of the input data, and propose one consistent KPI glossary. Every number must be traceable to a query, and every contradiction must be reported instead of silently resolved.",
+  "status": "confirmed",
+  "confirmed_by": "TEST (pipeline test)",
+  "confirmed_at": "2026-12-05T16:51:29+01:00",
+  "hash": "c7a91b2ae8da284985fb615cffa052dfbc9e62b90b434b49e053d1f90570d0d1",
+  "created_at": "2026-12-05T16:44:35+01:00",
+  "tasks": [
+    {
+      "id": "T1-1",
+      "task": "Answer the 10 questions in uc1_questions.csv.",
+      "acceptance": "Every answer states the KPI definition, data source and filters used. Ambiguous questions trigger a clarifying question or an explicit assumption.",
+      "deliverable": "One result item per question with answer, value, definition, source, filters and evidence (10 item(s) in result.json)",
+      "items": 10
+    },
+    {
+      "id": "T1-2",
+      "task": "Build a data quality report for the input files.",
+      "acceptance": "Duplicates, spelling variants, mixed date formats, missing values and orphan invoices detected and quantified.",
+      "deliverable": "One result item (id T1-2) with the data quality report, citing the findings it covers (1 item(s) in result.json)",
+      "items": 1
+    },
+    {
+      "id": "T1-3",
+      "task": "Propose one consistent KPI glossary.",
+      "acceptance": "All contradictions in uc1_kpi_glossary.csv listed with a recommended resolution – not silently picked.",
+      "deliverable": "One result item (id T1-3) listing every glossary contradiction with a recommended resolution (1 item(s) in result.json)",
+      "items": 1
+    }
+  ],
+  "questions": [
+    {
+      "key": "uc1.sales_units.definition",
+      "question": "What does \"sell / sold\" mean when a question does not name the KPI?",
+      "options": [
+        "K01: invoiced units, net of credit notes (Controlling handbook v3)",
+        "K02: ordered units, cancellations removed (Sales steering slide deck 2026)",
+        "K03: retail registrations to end customers (Market reporting guideline)"
+      ],
+      "affects": [
+        "Q01",
+        "Q09"
+      ],
+      "blocking": true,
+      "default": null,
+      "findings": [
+        "F-001",
+        "F-022"
+      ],
+      "status": "decided",
+      "decision": "D-001",
+      "answer": "K01: invoiced units, net of credit notes"
+    },
+    {
+      "key": "uc1.market.definition",
+      "question": "Which market does a transaction belong to when a dealer changed market (K07 vs K08)?",
+      "options": [
+        "K07: Market of the dealer at the time of the transaction.",
+        "K08: Market of the dealer as per current master data."
+      ],
+      "affects": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q06",
+        "Q07",
+        "Q09",
+        "Q10",
+        "Q12"
+      ],
+      "blocking": true,
+      "default": null,
+      "findings": [
+        "F-002",
+        "F-020",
+        "F-023"
+      ],
+      "status": "decided",
+      "decision": "D-002",
+      "answer": "K07: market of the dealer at the time of the transaction"
+    },
+    {
+      "key": "uc1.revenue.definition",
+      "question": "Which FX rate converts revenue to EUR (K05 monthly average vs K06 budget rate)?",
+      "options": [
+        "K05: Net invoiced amount after discounts, converted to EUR at monthly average rate.",
+        "K06: Net invoiced amount converted at budget rate to allow plan comparison."
+      ],
+      "affects": [
+        "Q06"
+      ],
+      "blocking": true,
+      "default": null,
+      "findings": [
+        "F-003",
+        "F-021",
+        "F-027"
+      ],
+      "status": "decided",
+      "decision": "D-003",
+      "answer": "K05: net invoiced amount, converted to EUR at the monthly average rate"
+    },
+    {
+      "key": "uc1.fiscal_year.definition",
+      "question": "When does the fiscal year start?",
+      "options": [
+        "Calendar year, starts 1 January (K01 remark, Controlling handbook v3 2025)",
+        "Starts 1 April (K09, Old planning template 2024)"
+      ],
+      "affects": [
+        "Q07"
+      ],
+      "blocking": true,
+      "default": null,
+      "findings": [
+        "F-004"
+      ],
+      "status": "decided",
+      "decision": "D-004",
+      "answer": "Calendar year, starts 1 January"
+    },
+    {
+      "key": "uc1.plan.version",
+      "question": "Which plan version is the reference for plan comparisons?",
+      "options": [
+        "Budget 2026",
+        "Forecast 06/2026"
+      ],
+      "affects": [
+        "Q04",
+        "Q05"
+      ],
+      "blocking": true,
+      "default": null,
+      "findings": [
+        "F-005",
+        "F-026"
+      ],
+      "status": "decided",
+      "decision": "D-005",
+      "answer": "Budget 2026"
+    },
+    {
+      "key": "uc1.ytd.cutoff",
+      "question": "Up to which date do \"year to date\" and \"in 2026\" run?",
+      "options": [],
+      "affects": [
+        "Q07",
+        "Q09",
+        "Q10"
+      ],
+      "blocking": false,
+      "default": "Up to the last month that has invoice data; the month is stated in the answer.",
+      "findings": [
+        "F-006"
+      ],
+      "status": "assumption",
+      "assumption_id": "A-01",
+      "answer": "Up to the last month that has invoice data; the month is stated in the answer."
+    },
+    {
+      "key": "uc1.duplicates.handling",
+      "question": "How are exact duplicate rows treated?",
+      "options": [],
+      "affects": [],
+      "blocking": false,
+      "default": "Exact duplicate rows are counted once.",
+      "findings": [
+        "F-007"
+      ],
+      "status": "assumption",
+      "assumption_id": "A-02",
+      "answer": "Exact duplicate rows are counted once."
+    },
+    {
+      "key": "uc1.internal_vehicles.handling",
+      "question": "Do internal (company) and demo vehicles count as sales?",
+      "options": [],
+      "affects": [],
+      "blocking": false,
+      "default": "Internal vehicles are not counted (K11). Demo vehicles are counted unless the question excludes them.",
+      "status": "assumption",
+      "assumption_id": "A-03",
+      "answer": "Internal vehicles are not counted (K11). Demo vehicles are counted unless the question excludes them."
+    },
+    {
+      "key": "uc1.missing_market.handling",
+      "question": "Which market does an order without a market value belong to?",
+      "options": [],
+      "affects": [],
+      "blocking": false,
+      "default": "The market of its dealer in the dealer master at the order date.",
+      "status": "assumption",
+      "assumption_id": "A-04",
+      "answer": "The market of its dealer in the dealer master at the order date."
+    },
+    {
+      "key": "uc1.orphans.handling",
+      "question": "How are invoices without a matching order treated?",
+      "options": [],
+      "affects": [],
+      "blocking": false,
+      "default": "They are excluded from the KPIs and listed in the data quality report.",
+      "status": "assumption",
+      "assumption_id": "A-05",
+      "answer": "They are excluded from the KPIs and listed in the data quality report."
+    }
+  ]
+}
